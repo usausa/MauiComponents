@@ -37,8 +37,8 @@
             <Label Style="{StaticResource SectionLabel}"
                    Text="StaggeredGrid" />
 
-            <controls:StaggeredGrid Columns="{Binding StaggeredColumns}"
-                                    Spacing="{Binding StaggeredSpacing}">
+            <controls:StaggeredGrid Spacing="{Binding StaggeredSpacing}"
+                                    Columns="{Binding StaggeredColumns}">
                 <Border Style="{StaticResource TileBorder}"
                         HeightRequest="96"
                         BackgroundColor="#BBDEFB">
@@ -115,18 +115,18 @@
             <Label Style="{StaticResource SectionLabel}"
                    Text="VariableSizeWrapPanel" />
 
-            <controls:VariableSizeWrapPanel Columns="{Binding WrapColumns}"
-                                            RowHeight="{Binding RowHeight}"
-                                            Spacing="{Binding WrapSpacing}">
+            <controls:VariableSizeWrapPanel Spacing="{Binding WrapSpacing}"
+                                            Columns="{Binding WrapColumns}"
+                                            RowHeight="{Binding RowHeight}">
                 <Border Style="{StaticResource TileBorder}"
-                        BackgroundColor="#BBDEFB"
-                        controls:VariableSizeWrapPanel.ColumnSpan="2">
+                        controls:VariableSizeWrapPanel.ColumnSpan="2"
+                        BackgroundColor="#BBDEFB">
                     <Label Style="{StaticResource TileLabel}"
                            Text="2x1" />
                 </Border>
                 <Border Style="{StaticResource TileBorder}"
-                        BackgroundColor="#C8E6C9"
-                        controls:VariableSizeWrapPanel.RowSpan="2">
+                        controls:VariableSizeWrapPanel.RowSpan="2"
+                        BackgroundColor="#C8E6C9">
                     <Label Style="{StaticResource TileLabel}"
                            Text="1x2" />
                 </Border>
@@ -141,8 +141,9 @@
                            Text="1x1" />
                 </Border>
                 <Border Style="{StaticResource TileBorder}"
-                        BackgroundColor="#B2EBF2"
-                        controls:VariableSizeWrapPanel.ColumnSpan="2" controls:VariableSizeWrapPanel.RowSpan="2">
+                        controls:VariableSizeWrapPanel.ColumnSpan="2"
+                        controls:VariableSizeWrapPanel.RowSpan="2"
+                        BackgroundColor="#B2EBF2">
                     <Label Style="{StaticResource TileLabel}"
                            Text="2x2" />
                 </Border>
@@ -152,8 +153,8 @@
                            Text="1x1" />
                 </Border>
                 <Border Style="{StaticResource TileBorder}"
-                        BackgroundColor="#FFE0B2"
-                        controls:VariableSizeWrapPanel.ColumnSpan="3">
+                        controls:VariableSizeWrapPanel.ColumnSpan="3"
+                        BackgroundColor="#FFE0B2">
                     <Label Style="{StaticResource TileLabel}"
                            Text="3x1" />
                 </Border>

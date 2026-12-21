@@ -14,14 +14,14 @@
 
             <Border Style="{StaticResource SampleBorder}"
                     Padding="4,8">
-                <controls:TreeView ItemsSource="{Binding Nodes}"
+                <controls:TreeView RowSpacing="{Binding RowSpacing}"
+                                   ItemsSource="{Binding Nodes}"
+                                   IconColor="{Binding IconColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#616161}"
                                    CollapsedIcon="{Binding CollapsedIcon}"
                                    ExpandedIcon="{Binding ExpandedIcon}"
-                                   IconColor="{Binding IconColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#616161}"
                                    IconSpacing="{Binding IconSpacing}"
                                    IndentSize="{Binding IndentSize}"
                                    RowPadding="{Binding RowPadding}"
-                                   RowSpacing="{Binding RowSpacing}"
                                    SelectedBackground="{Binding SelectedBackgroundIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#BBDEFB}"
                                    SelectedNode="{Binding SelectedNode}" />
             </Border>

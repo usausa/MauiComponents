@@ -28,36 +28,36 @@
 
             <ScrollView Orientation="Horizontal"
                         HorizontalScrollBarVisibility="Never">
-                <controls:ChipGroup ItemsSource="{Binding Fruits}"
+                <controls:ChipGroup Spacing="{Binding Spacing}"
+                                    ItemsSource="{Binding Fruits}"
+                                    SelectedItem="{Binding SelectedFruit}"
                                     ChipCornerRadius="{Binding ChipCornerRadius}"
                                     ChipStrokeThickness="{Binding ChipStrokeThickness}"
                                     ChipTextSize="{Binding ChipTextSize}"
-                                    SelectedChipBackground="{Binding SelectedChipColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#0000FF}"
-                                    SelectedItem="{Binding SelectedFruit}"
-                                    Spacing="{Binding Spacing}" />
+                                    SelectedChipBackground="{Binding SelectedChipColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#0000FF}" />
             </ScrollView>
 
             <controls:ChipGroup ItemsSource="{Binding Fruits}"
+                                SelectedItem="{Binding SelectedFruit}"
                                 ChipCornerRadius="{Binding ChipCornerRadius}"
                                 ChipPadding="0,0,8,8"
                                 ChipStrokeThickness="{Binding ChipStrokeThickness}"
                                 ChipTextSize="{Binding ChipTextSize}"
                                 SelectedChipBackground="{Binding SelectedChipColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#0000FF}"
-                                SelectedItem="{Binding SelectedFruit}"
                                 Wrap="True" />
 
             <controls:ChipGroup ItemsSource="{Binding Categories}"
+                                SelectedItem="{Binding SelectedCategory}"
                                 ChipCornerRadius="{Binding ChipCornerRadius}"
                                 ChipPadding="0,0,8,8"
                                 ChipStrokeThickness="{Binding ChipStrokeThickness}"
                                 ChipTextSize="{Binding ChipTextSize}"
                                 SelectedChipBackground="{Binding SelectedChipColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#0000FF}"
-                                SelectedItem="{Binding SelectedCategory}"
                                 Wrap="True">
                 <controls:ChipGroup.Triggers>
                     <DataTrigger TargetType="controls:ChipGroup"
-                                 Value="True"
-                                 Binding="{Binding BoldItems}">
+                                 Binding="{Binding BoldItems}"
+                                 Value="True">
                         <Setter Property="ItemStyle" Value="{StaticResource BoldChipLabel}" />
                     </DataTrigger>
                 </controls:ChipGroup.Triggers>
@@ -122,14 +122,14 @@
                    Text="SegmentedView" />
 
             <controls:SegmentedView ItemsSource="{Binding Periods}"
-                                    FontSize="{Binding SegmentFontSize}"
-                                    Duration="{Binding SegmentDuration}"
-                                    CornerRadius="{Binding SegmentCornerRadius}"
-                                    SegmentHeight="{Binding SegmentHeight}"
-                                    SegmentWidth="{Binding SegmentWidth}"
-                                    SelectedBackground="{Binding SelectedBackgroundIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#6750A4}"
                                     SelectedIndex="{Binding PeriodIndex}"
-                                    StrokeThickness="{Binding SegmentStrokeThickness}" />
+                                    FontSize="{Binding SegmentFontSize}"
+                                    StrokeThickness="{Binding SegmentStrokeThickness}"
+                                    CornerRadius="{Binding SegmentCornerRadius}"
+                                    Duration="{Binding SegmentDuration}"
+                                    SegmentWidth="{Binding SegmentWidth}"
+                                    SegmentHeight="{Binding SegmentHeight}"
+                                    SelectedBackground="{Binding SelectedBackgroundIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#6750A4}" />
 
             <Grid Style="{StaticResource ButtonGrid}"
                   ColumnDefinitions="*,*">

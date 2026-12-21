@@ -61,19 +61,19 @@
                     Padding="16">
                 <VerticalStackLayout Spacing="16">
                     <controls:AvatarGroup ItemsSource="{Binding Avatars}"
+                                          StrokeThickness="{Binding StrokeThickness}"
                                           AvatarSize="{Binding AvatarSize}"
                                           MaxDisplayed="{Binding MaxDisplayed}"
                                           Overlap="{Binding Overlap}"
                                           ShowCount="{Binding ShowCount}"
-                                          StrokeColor="{Binding StrokeColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#FFFFFF}"
-                                          StrokeThickness="{Binding StrokeThickness}" />
+                                          StrokeColor="{Binding StrokeColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#FFFFFF}" />
                     <controls:AvatarGroup ItemsSource="{Binding People}"
+                                          StrokeThickness="{Binding StrokeThickness}"
                                           AvatarSize="48"
                                           MaxDisplayed="{Binding MaxDisplayed}"
                                           Overlap="{Binding Overlap}"
                                           ShowCount="{Binding ShowCount}"
-                                          StrokeColor="{Binding StrokeColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#FFFFFF}"
-                                          StrokeThickness="{Binding StrokeThickness}">
+                                          StrokeColor="{Binding StrokeColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#FFFFFF}">
                         <controls:AvatarGroup.ItemTemplate>
                             <DataTemplate x:DataType="local:SamplePerson">
                                 <Border Style="{StaticResource InitialBorder}"

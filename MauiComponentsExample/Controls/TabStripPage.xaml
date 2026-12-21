@@ -27,12 +27,12 @@
 
         <controls:TabStrip Grid.Row="0"
                            ItemsSource="{Binding Tabs}"
+                           SelectedIndex="{Binding SelectedIndex}"
                            Duration="{Binding Duration}"
                            IndicatorColor="{Binding IndicatorColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#000000}"
                            IndicatorHeight="{Binding IndicatorHeight}"
                            IndicatorInset="{Binding IndicatorInset}"
-                           PagePosition="{Binding PagePosition}"
-                           SelectedIndex="{Binding SelectedIndex}">
+                           PagePosition="{Binding PagePosition}">
             <controls:TabStrip.ItemTemplate>
                 <DataTemplate x:DataType="x:String">
                     <Label Style="{StaticResource TabLabel}"
@@ -64,10 +64,10 @@
                 <Border Style="{StaticResource SampleBorder}"
                         HeightRequest="160"
                         BackgroundColor="#F5F5F5">
-                    <Label Text="{Binding Current}"
+                    <Label HorizontalOptions="Center" VerticalOptions="Center"
+                           Text="{Binding Current}"
                            FontSize="32"
-                           TextColor="#424242"
-                           HorizontalOptions="Center" VerticalOptions="Center" />
+                           TextColor="#424242" />
                 </Border>
 
                 <VerticalStackLayout Style="{StaticResource OptionStack}">

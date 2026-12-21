@@ -1,0 +1,291 @@
+{
+  "$schema": "https://raw.githubusercontent.com/usausa/vsext-format-xaml/main/schemas/format-xaml.schema.json",
+
+  // Common
+  "indentSize": 4,
+
+  // Elements
+  "indentElements": true,
+  "breakElements": true,
+  "maxBlankLines": null,
+
+  // Attribute wrapping
+  "maxAttributesOnOneLine": 1,
+  "maxAttributesPerLine": 4,
+  "firstAttributeOnSameLine": true,
+  "fillFirstLine": true,
+  "attributeIndent": "align",
+  "maxLineLength": null,
+  "separateMarkupExtensions": true,
+  "noWrapElements": [
+    "RadialGradientBrush", "GradientStop", "LinearGradientBrush", "Shadow",
+    "ScaleTransform", "SkewTransform", "RotateTransform", "TranslateTransform",
+    "Trigger", "Condition", "Setter", "On",
+    "s:MapToTextEntry", "s:MapToColorEntry", "s:MapToBoolEntry",
+    "mct:MaskedBehavior"
+  ],
+  "rootElementWrap": "default",
+
+  // Attribute groups and order
+  "attributeGroups": [
+    // XAML
+    "xmlns",
+    "xmlns:x",
+    "xmlns:sys",
+    "xmlns:d",
+    "xmlns:mc",
+
+    // Platform-specific
+    "xmlns:android",
+    "xmlns:ios",
+
+    // Smart
+    "xmlns:s",
+
+    // Community Toolkit
+    "xmlns:mct",
+
+    // Resources
+    "xmlns:fonts",
+    "xmlns:strings",
+
+    // Application
+    "xmlns:application",
+    "xmlns:local",
+    "xmlns:shell",
+    "xmlns:diagnostics",
+
+    // UI parts
+    "xmlns:animations",
+    "xmlns:behaviors",
+    "xmlns:controls",
+    "xmlns:converters",
+    "xmlns:effects",
+    "xmlns:markup",
+
+    // Domain and logic
+    "xmlns:domain",
+    "xmlns:enums",
+    "xmlns:logic",
+    "xmlns:helpers",
+
+    // Components and services
+    "xmlns:components",
+    "xmlns:services",
+
+    // State
+    "xmlns:state",
+
+    // Models
+    "xmlns:models",
+    "xmlns:entity",
+
+    // Views and modules
+    "xmlns:views",
+    "xmlns:modules",
+    "xmlns:module",
+
+    // Other namespaces
+    "xmlns:*",
+
+    // Design-time
+    "mc:Ignorable, d:IsDataSource, d:LayoutOverrides, d:IsStaticText",
+
+    // XAML directives
+    "x:TypeArguments",
+    "x:Class",
+    "x:Type",
+    "x:Key, Key",
+    "x:Name, Name",
+    "x:Uid, Uid",
+
+    // Behavior key and validation
+    "s:Behavior.Key",
+    "s:ValidationProperty.ClearErrorOnFocus",
+    "s:ValidationProperty.ValidateOnUnfocused",
+    "s:ValidationProperty.*",
+
+    // Style target
+    "TargetType, BasedOn",
+
+    // Class
+    "Class",
+    "ClassId",
+
+    // Setter target
+    "TargetName",
+    "Property",
+
+    // Attached layout
+    "Grid.Row, Grid.RowSpan, Grid.Column, Grid.ColumnSpan",
+    "Canvas.Left, Canvas.Top, Canvas.Right, Canvas.Bottom",
+    "AbsoluteLayout.LayoutBounds",
+    "AbsoluteLayout.LayoutFlags",
+
+    // Data type and binding context
+    "x:DataType",
+    "s:BindingContextResolver.*",
+    "BindingContext",
+
+    // Style
+    "Style",
+    "StyleClass",
+
+    // Size
+    "RowDefinitions",
+    "ColumnDefinitions",
+    "Width, Height, MinWidth, MinHeight, MaxWidth, MaxHeight, WidthRequest, HeightRequest",
+
+    // Platform-specific and attached properties
+    "android:*",
+    "ios:*",
+    "mct:*",
+    "controls:*",
+    "behaviors:*",
+    "s:*",
+    "effects:*",
+
+    // OnPlatform
+    "Platform",
+
+    // Layout
+    "Orientation",
+    "Margin, Padding, ContentPadding",
+    "Spacing, RowSpacing, ColumnSpacing, HorizontalSpacing, VerticalSpacing",
+    "Span",
+    "ItemSpacing, HorizontalItemSpacing, VerticalItemSpacing",
+    "HorizontalOptions, VerticalOptions",
+    "HorizontalTextAlignment, VerticalTextAlignment, HorizontalContentAlignment, VerticalContentAlignment, Panel.ZIndex",
+
+    // Items and sources
+    "ItemsSource",
+    "ItemDisplayBinding",
+    "BindableLayout.ItemsSource",
+    "BindableLayout.ItemTemplate",
+    "BindableLayout.ItemTemplateSelector",
+    "ItemTemplate",
+    "ItemsLayout",
+    "SelectedItem",
+    "SelectedIndex",
+    "SelectionMode",
+    "Position",
+    "IndicatorView",
+    "Loop",
+    "IsScrollAnimated",
+    "ItemsUpdatingScrollMode",
+    "SnapPointsType, SnapPointsAlignment",
+    "HorizontalScrollBarVisibility, VerticalScrollBarVisibility",
+    "Source",
+    "Aspect",
+    "PageSource, PageIndex, Offset",
+
+    // Events, commands and drag and drop
+    "EventName",
+    "Direction, Threshold",
+    "Command, CommandParameter",
+    "AllowDrop, CanDrag",
+    "DragStartingCommand, DragStartingCommandParameter",
+    "DropCompletedCommand",
+    "DragOverCommand, DragOverCommandParameter",
+    "DragLeaveCommand, DragLeaveCommandParameter",
+    "DropCommand, DropCommandParameter",
+
+    // State
+    "IsEnabled",
+    "IsToggled",
+    "IsChecked",
+    "IsOpen",
+    "IsRunning",
+    "IsRefreshing",
+    "IsPassword",
+    "IsVisible",
+    "InputTransparent",
+
+    // Values
+    "Binding",
+    "Path, Converter, StringFormat, TargetNullValue",
+    "Value",
+    "Date",
+    "Time",
+    "Minimum, Maximum",
+    "StartPoint, EndPoint",
+    "Progress",
+
+    // Content
+    "Title",
+    "Header",
+    "Label",
+    "Icon, IconColor",
+    "Text",
+    "Content",
+    "Glyph",
+    "Size",
+    "Placeholder",
+    "ImageSource",
+
+    // Appearance
+    "FontFamily, FontSize, FontAttributes",
+    "Color, BackgroundColor, Background, TextColor",
+    "ProgressColor",
+    "OnColor, OffColor, ThumbColor",
+    "MinimumTrackColor, MaximumTrackColor",
+    "Brush",
+    "Data, Points",
+    "Fill, FillMode, FillOpacity",
+    "Opacity",
+    "Rotation, Scale",
+    "IsClippedToBounds",
+    "Stroke, StrokeThickness, StrokeShape",
+    "BorderColor, BorderWidth, CornerRadius",
+    "Radius",
+    "Center, RadiusX, RadiusY",
+
+    // Animation
+    "Storyboard.*, From, To, Duration",
+    "Easing",
+
+    // Input
+    "Keyboard",
+    "MaxLength",
+    "ReturnType, ReturnCommand",
+
+    // Speed
+    "Speed",
+
+    // Control-specific
+    "CurrentStep, TotalSteps",
+    "MinimumValue, MaximumValue",
+    "OffsetX, OffsetY",
+    "TranslateX, TranslateY",
+    "IsReadOnly",
+    "DrawerWidth, DrawerHeaderHeight, DrawerFooterHeight",
+    "SegmentWidth, SegmentHeight",
+
+    // Tooltip
+    "ToolTipProperties.Text",
+
+    // Others
+    "*",
+    "*:*",
+
+    // Converter properties
+    "Expression",
+    "TrueValue, FalseValue",
+    "HandleEmptyString",
+    "NullValue",
+    "NonNullValue",
+    "DefaultValue"
+  ],
+  "separateAttributeGroups": true,
+  "separateCatchAllAttributes": true,
+  "sortAttributes": true,
+  "sortAttributesByName": true,
+
+  // Tags
+  "closingBracketOnNewLine": false,
+  "spaceBeforeClosingSlash": true,
+  "collapseEmptyElements": "whitespace",
+
+  // Comments
+  "commentPadding": 1
+}

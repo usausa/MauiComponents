@@ -76,12 +76,12 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <controls:SideDrawer Duration="{Binding Duration}"
-                             DrawerBackgroundColor="{Binding DrawerBackgroundColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#FFFFFF}"
+        <controls:SideDrawer IsOpen="{Binding IsOpen}"
+                             Duration="{Binding Duration}"
                              DrawerWidth="{Binding DrawerWidth}"
+                             DrawerBackgroundColor="{Binding DrawerBackgroundColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#FFFFFF}"
                              EdgeSwipeEnabled="{Binding EdgeSwipeEnabled}"
-                             EdgeWidth="{Binding EdgeWidth}"
-                             IsOpen="{Binding IsOpen}">
+                             EdgeWidth="{Binding EdgeWidth}">
             <controls:SideDrawer.DrawerContent>
                 <VerticalStackLayout Padding="0,24,0,0"
                                      BindableLayout.ItemsSource="{Binding MenuItems}">

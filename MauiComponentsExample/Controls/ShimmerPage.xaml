@@ -55,8 +55,8 @@
         <VerticalStackLayout Style="{StaticResource SampleStack}">
 
             <Border Style="{StaticResource SampleBorder}">
-                <controls:ShimmerView Duration="{Binding Duration}"
-                                      Fill="{Binding FillColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#F7F2FB}"
+                <controls:ShimmerView Fill="{Binding FillColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#F7F2FB}"
+                                      Duration="{Binding Duration}"
                                       IsActive="{Binding IsActive}"
                                       SurfaceColor="{Binding SurfaceColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#FFFBFE}"
                                       WaveColor="{Binding WaveColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#FFFFFF}"
@@ -68,7 +68,8 @@
                             <BoxView Grid.Column="0"
                                      Style="{StaticResource SkeletonCircle}" />
                             <VerticalStackLayout Grid.Column="1"
-                                                 Spacing="10" VerticalOptions="Center">
+                                                 Spacing="10"
+                                                 VerticalOptions="Center">
                                 <BoxView Style="{StaticResource SkeletonBar}" />
                                 <BoxView Style="{StaticResource SkeletonShortBar}" />
                             </VerticalStackLayout>
@@ -138,8 +139,8 @@
 
             <Border Style="{StaticResource SampleBorder}">
                 <Grid>
-                    <VerticalStackLayout IsVisible="{Binding IsLoaded}"
-                                         BindableLayout.ItemsSource="{Binding Articles}">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding Articles}"
+                                         IsVisible="{Binding IsLoaded}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="x:String">
                                 <Label Style="{StaticResource ArticleLabel}"

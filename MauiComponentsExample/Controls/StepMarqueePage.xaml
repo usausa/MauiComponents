@@ -17,13 +17,13 @@
 
             <Border Style="{StaticResource SampleBorder}"
                     Padding="16,28">
-                <controls:StepIndicator AccentColor="{Binding AccentColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#2196F3}"
+                <controls:StepIndicator CurrentStep="{Binding CurrentStep}"
+                                        TotalSteps="{Binding TotalSteps}"
+                                        AccentColor="{Binding AccentColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#2196F3}"
                                         CurrentDotWidth="{Binding CurrentDotWidth}"
-                                        CurrentStep="{Binding CurrentStep}"
                                         DotSize="{Binding DotSize}"
                                         DotSpacing="{Binding DotSpacing}"
                                         IsCountVisible="{Binding IsCountVisible}"
-                                        TotalSteps="{Binding TotalSteps}"
                                         UpcomingColor="{Binding UpcomingColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#E0E0E0}" />
             </Border>
 

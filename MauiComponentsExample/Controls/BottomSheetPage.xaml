@@ -97,13 +97,13 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <controls:BottomSheetView Duration="{Binding Duration}"
-                                  BackdropOpacity="{Binding BackdropOpacity}"
+        <controls:BottomSheetView IsOpen="{Binding IsOpen}"
                                   CornerRadius="{Binding CornerRadius}"
+                                  Duration="{Binding Duration}"
+                                  BackdropOpacity="{Binding BackdropOpacity}"
                                   ExpandedRatio="{Binding ExpandedRatio}"
                                   GrabberColor="{Binding GrabberColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#BDBDBD}"
                                   HalfExpandedRatio="{Binding HalfExpandedRatio}"
-                                  IsOpen="{Binding IsOpen}"
                                   SheetBackgroundColor="{Binding SheetBackgroundColorIndex, Converter={StaticResource ColorIndexConverter}, ConverterParameter=#FFFFFF}">
             <controls:BottomSheetView.SheetTemplate>
                 <DataTemplate x:DataType="local:BottomSheetPageViewModel">

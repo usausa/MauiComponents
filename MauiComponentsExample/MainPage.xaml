@@ -12,7 +12,8 @@
 
     <ScrollView>
         <VerticalStackLayout Padding="30,24"
-                             Spacing="12" VerticalOptions="Center">
+                             Spacing="12"
+                             VerticalOptions="Center">
 
             <Button Command="{Binding NavigateCommand}"
                     CommandParameter="{x:Type dialogs:DialogMenuPage}"

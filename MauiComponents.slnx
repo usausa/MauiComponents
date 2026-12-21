@@ -1,6 +1,7 @@
 ﻿<Solution>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
+    <File Path=".format-xaml.json" />
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
     <File Path=".globalconfig" />
@@ -14,7 +15,6 @@
     <File Path="MauiComponents.props" />
     <File Path="MauiComponents.targets" />
     <File Path="README.md" />
-    <File Path="Settings.XamlStyler" />
   </Folder>
   <Project Path="MauiComponents/MauiComponents.csproj">
     <BuildDependency Project="MauiComponents.Generator/MauiComponents.Generator.csproj" />
