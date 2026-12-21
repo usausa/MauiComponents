@@ -14,8 +14,11 @@ public sealed class SimpleLogFormat : LogFormat
         string categoryName,
         TState state,
         Exception? exception,
-        Func<TState, Exception?, string> formatter) =>
-        $"{timestamp:yyyy/MM/dd HH:mm:ss.fff} [{LogLevelFormat(logLevel)}] ({categoryName}) - {formatter(state, exception)}";
+        Func<TState, Exception?, string> formatter)
+    {
+        var message = $"{timestamp:yyyy/MM/dd HH:mm:ss.fff} [{LogLevelFormat(logLevel)}] ({categoryName}) - {formatter(state, exception)}";
+        return exception is null ? message : message + Environment.NewLine + exception;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string LogLevelFormat(LogLevel level)

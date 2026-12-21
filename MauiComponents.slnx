@@ -23,6 +23,7 @@
   <Project Path="MauiComponents.Generator/MauiComponents.Generator.csproj" />
   <Project Path="MauiComponents.Generator.Tests/MauiComponents.Generator.Tests.csproj" />
   <Project Path="MauiComponents.Resolver/MauiComponents.Resolver.csproj" />
+  <Project Path="MauiComponents.Tests/MauiComponents.Tests.csproj" />
   <Project Path="MauiComponentsExample/MauiComponentsExample.csproj" DefaultStartup="true">
     <Deploy />
   </Project>

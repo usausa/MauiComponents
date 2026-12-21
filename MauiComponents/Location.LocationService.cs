@@ -94,7 +94,6 @@ public sealed class LocationService : ILocationService, IDisposable
         loopTask = null;
     }
 
-#pragma warning disable CA1031
     public async ValueTask<Location?> GetLastLocationAsync()
     {
         try
@@ -105,32 +104,34 @@ public sealed class LocationService : ILocationService, IDisposable
                 return location;
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not (PermissionException or FeatureNotEnabledException or FeatureNotSupportedException))
         {
             Trace.WriteLine(ex);
         }
-#pragma warning restore CA1031
 
         return null;
     }
 
     public async ValueTask<Location?> GetLocationAsync(GeolocationAccuracy accuracy = GeolocationAccuracy.Medium, int timeout = 15000, CancellationToken cancel = default)
     {
-#pragma warning disable CA1031
         try
         {
             var request = new GeolocationRequest(accuracy, TimeSpan.FromMilliseconds(timeout));
             var location = await geolocation.GetLocationAsync(request, cancel).ConfigureAwait(true);
+            cancel.ThrowIfCancellationRequested();
             if (location != null)
             {
                 return location;
             }
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is not (PermissionException or FeatureNotEnabledException or FeatureNotSupportedException))
         {
             Trace.WriteLine(ex);
         }
-#pragma warning restore CA1031
 
         return null;
     }
