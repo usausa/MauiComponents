@@ -6,6 +6,7 @@ using Android.Content;
 using Android.Content.PM;
 using Android.Net;
 using Android.Net.Wifi;
+using Android.OS;
 
 using AndroidWifiManager = Android.Net.Wifi.WifiManager;
 using Application = Android.App.Application;
@@ -71,7 +72,8 @@ public sealed partial class WiFiManager
 
         // SSID / BSSID を受け取るには位置情報の権限に加えて IncludeLocationInfo が必要 (Android 12 以降)
         callback = OperatingSystem.IsAndroidVersionAtLeast(31) ? new NetworkCallback(this, (int)NetworkCallbackFlags.IncludeLocationInfo) : new NetworkCallback(this);
-        connectivityManager.RegisterNetworkCallback(request, callback);
+        using var handler = new Handler(Looper.MainLooper!);
+        connectivityManager.RegisterNetworkCallback(request, callback, handler);
 
         // 無線のオン / オフは接続の有無と別に通知される。スキャン結果は API 30 未満ではブロードキャストで受ける
         receiver = new WifiStateReceiver(this);
