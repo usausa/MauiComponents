@@ -17,6 +17,8 @@ public sealed class AvatarGroup : ContentView
 
     private readonly OverlapPanel panel = new() { ReverseZIndex = true };
 
+    private ItemsObserver? observer;
+
     //--------------------------------------------------------------------------------
     // Property
     //--------------------------------------------------------------------------------
@@ -25,7 +27,7 @@ public sealed class AvatarGroup : ContentView
         nameof(ItemsSource),
         typeof(IEnumerable),
         typeof(AvatarGroup),
-        propertyChanged: static (bindable, oldValue, newValue) => ((AvatarGroup)bindable).OnItemsSourceChanged(oldValue as IEnumerable, newValue as IEnumerable));
+        propertyChanged: static (bindable, _, newValue) => ((AvatarGroup)bindable).OnItemsSourceChanged(newValue as INotifyCollectionChanged));
 
     public static readonly BindableProperty ItemTemplateProperty = BindableProperty.Create(
         nameof(ItemTemplate),
@@ -181,24 +183,43 @@ public sealed class AvatarGroup : ContentView
         ((AvatarGroup)bindable).BuildContent();
     }
 
-    private void OnItemsSourceChanged(IEnumerable? oldValue, IEnumerable? newValue)
+    private void OnItemsSourceChanged(INotifyCollectionChanged? collection)
     {
-        if (oldValue is INotifyCollectionChanged oldCollection)
-        {
-            oldCollection.CollectionChanged -= OnCollectionChanged;
-        }
-
-        if (newValue is INotifyCollectionChanged newCollection)
-        {
-            newCollection.CollectionChanged += OnCollectionChanged;
-        }
+        observer?.Dispose();
+        observer = collection is null ? null : new ItemsObserver(this, collection);
 
         BuildContent();
     }
 
-    private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    private sealed class ItemsObserver : IDisposable
     {
-        BuildContent();
+        private readonly WeakReference<AvatarGroup> owner;
+
+        private readonly INotifyCollectionChanged collection;
+
+        public ItemsObserver(AvatarGroup owner, INotifyCollectionChanged collection)
+        {
+            this.owner = new WeakReference<AvatarGroup>(owner);
+            this.collection = collection;
+            collection.CollectionChanged += OnCollectionChanged;
+        }
+
+        public void Dispose()
+        {
+            collection.CollectionChanged -= OnCollectionChanged;
+        }
+
+        private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (owner.TryGetTarget(out var group))
+            {
+                group.BuildContent();
+            }
+            else
+            {
+                Dispose();
+            }
+        }
     }
 
     //--------------------------------------------------------------------------------
