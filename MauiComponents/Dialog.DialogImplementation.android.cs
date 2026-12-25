@@ -18,36 +18,66 @@ public sealed partial class DialogImplementation
 {
     public async partial ValueTask InformationAsync(string message, string? title, string ok)
     {
+        if (ActivityResolver.CurrentActivity.IsClosing())
+        {
+            return;
+        }
+
         using var dialog = new InformationDialog(ActivityResolver.CurrentActivity, Config);
         await dialog.ShowAsync(message, title, ok).ConfigureAwait(true);
     }
 
     public async partial ValueTask<bool> ConfirmAsync(string message, string? title, string ok, string cancel, bool defaultPositive)
     {
+        if (ActivityResolver.CurrentActivity.IsClosing())
+        {
+            return false;
+        }
+
         using var dialog = new ConfirmDialog(ActivityResolver.CurrentActivity, Config);
         return await dialog.ShowAsync(message, title, ok, cancel, defaultPositive).ConfigureAwait(true);
     }
 
     public async partial ValueTask<Confirm3Result> Confirm3Async(string message, string? title, string ok, string cancel, string neutral, bool defaultPositive)
     {
+        if (ActivityResolver.CurrentActivity.IsClosing())
+        {
+            return Confirm3Result.Negative;
+        }
+
         using var dialog = new Confirm3Dialog(ActivityResolver.CurrentActivity, Config);
         return await dialog.ShowAsync(message, title, ok, cancel, neutral, defaultPositive).ConfigureAwait(true);
     }
 
     public async partial ValueTask<int> SelectAsync(string[] items, int selected, string? title, string? cancel)
     {
+        if (ActivityResolver.CurrentActivity.IsClosing())
+        {
+            return -1;
+        }
+
         using var dialog = new SelectDialog(ActivityResolver.CurrentActivity, Config);
         return await dialog.ShowAsync(items, selected, title, cancel).ConfigureAwait(true);
     }
 
     public async partial ValueTask<PromptResult> PromptAsync(string? defaultValue, string? message, string? title, string ok, string cancel, string? placeHolder, PromptParameter? parameter)
     {
+        if (ActivityResolver.CurrentActivity.IsClosing())
+        {
+            return PromptResult.Cancel;
+        }
+
         using var dialog = new PromptDialog(ActivityResolver.CurrentActivity, Config);
         return await dialog.ShowAsync(defaultValue, message, title, ok, cancel, placeHolder, parameter ?? PromptParameter.Default).ConfigureAwait(true);
     }
 
     public partial IDisposable Indicator()
     {
+        if (ActivityResolver.CurrentActivity.IsClosing())
+        {
+            return EmptyDisposable.Instance;
+        }
+
         var activity = ActivityResolver.CurrentActivity;
 
         var size = (int)(deviceDisplay.MainDisplayInfo.Density * Config.IndicatorSize);
@@ -90,7 +120,7 @@ public sealed partial class DialogImplementation
 
         var dialog = builder.Show()!;
 
-        return new DialogDismiss(dialog);
+        return new DialogDismiss(activity, dialog);
     }
 
 #pragma warning disable CA1822
@@ -116,16 +146,41 @@ public sealed partial class DialogImplementation
     }
 #pragma warning restore CA1822
 
+    private sealed class EmptyDisposable : IDisposable
+    {
+        public static EmptyDisposable Instance { get; } = new();
+
+        public void Dispose()
+        {
+        }
+    }
+
     private sealed class DialogDismiss : IDisposable
     {
+        private readonly Activity activity;
+
         private readonly AndroidX.AppCompat.App.AlertDialog alertDialog;
 
-        public DialogDismiss(AndroidX.AppCompat.App.AlertDialog alertDialog)
+        public DialogDismiss(Activity activity, AndroidX.AppCompat.App.AlertDialog alertDialog)
         {
+            this.activity = activity;
             this.alertDialog = alertDialog;
+            ActivityResolver.Closing += OnClosing;
         }
 
-        public void Dispose() => alertDialog.Dismiss();
+        public void Dispose()
+        {
+            ActivityResolver.Closing -= OnClosing;
+            alertDialog.Dismiss();
+        }
+
+        private void OnClosing(Activity closingActivity)
+        {
+            if (closingActivity.Equals(activity))
+            {
+                alertDialog.Dismiss();
+            }
+        }
     }
 
     private sealed class IndicatorKeyListener : Java.Lang.Object, IDialogInterfaceOnKeyListener
@@ -149,12 +204,14 @@ public sealed partial class DialogImplementation
         {
             this.activity = activity;
             this.config = config;
+            ActivityResolver.Closing += OnClosing;
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
+                ActivityResolver.Closing -= OnClosing;
                 alertDialog.Dispose();
             }
 
@@ -173,6 +230,7 @@ public sealed partial class DialogImplementation
                 .Create();
 #pragma warning restore CA2000
 
+            alertDialog.SetCanceledOnTouchOutside(false);
             alertDialog.Show();
 
             if (config.EnableDialogButtonFocus)
@@ -201,6 +259,15 @@ public sealed partial class DialogImplementation
 
             return true;
         }
+
+        private void OnClosing(Activity closingActivity)
+        {
+            if (closingActivity.Equals(activity))
+            {
+                alertDialog.Dismiss();
+                result.TrySetResult();
+            }
+        }
     }
 
     private sealed class ConfirmDialog : Java.Lang.Object, IDialogInterfaceOnKeyListener
@@ -217,12 +284,14 @@ public sealed partial class DialogImplementation
         {
             this.activity = activity;
             this.config = config;
+            ActivityResolver.Closing += OnClosing;
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
+                ActivityResolver.Closing -= OnClosing;
                 alertDialog.Dispose();
             }
 
@@ -242,6 +311,7 @@ public sealed partial class DialogImplementation
                 .Create();
 #pragma warning restore CA2000
 
+            alertDialog.SetCanceledOnTouchOutside(false);
             alertDialog.Show();
 
             if (config.EnableDialogButtonFocus)
@@ -270,6 +340,15 @@ public sealed partial class DialogImplementation
 
             return true;
         }
+
+        private void OnClosing(Activity closingActivity)
+        {
+            if (closingActivity.Equals(activity))
+            {
+                alertDialog.Dismiss();
+                result.TrySetResult(false);
+            }
+        }
     }
 
     private sealed class Confirm3Dialog : Java.Lang.Object, IDialogInterfaceOnKeyListener
@@ -286,12 +365,14 @@ public sealed partial class DialogImplementation
         {
             this.activity = activity;
             this.config = config;
+            ActivityResolver.Closing += OnClosing;
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
+                ActivityResolver.Closing -= OnClosing;
                 alertDialog.Dispose();
             }
 
@@ -312,6 +393,7 @@ public sealed partial class DialogImplementation
                 .Create();
 #pragma warning restore CA2000
 
+            alertDialog.SetCanceledOnTouchOutside(false);
             alertDialog.Show();
 
             if (config.EnableDialogButtonFocus)
@@ -340,6 +422,15 @@ public sealed partial class DialogImplementation
 
             return true;
         }
+
+        private void OnClosing(Activity closingActivity)
+        {
+            if (closingActivity.Equals(activity))
+            {
+                alertDialog.Dismiss();
+                result.TrySetResult(Confirm3Result.Negative);
+            }
+        }
     }
 
     private sealed class SelectDialog : Java.Lang.Object, IDialogInterfaceOnKeyListener
@@ -356,12 +447,14 @@ public sealed partial class DialogImplementation
         {
             this.activity = activity;
             this.config = config;
+            ActivityResolver.Closing += OnClosing;
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
+                ActivityResolver.Closing -= OnClosing;
                 alertDialog.Dispose();
             }
 
@@ -381,6 +474,7 @@ public sealed partial class DialogImplementation
 #pragma warning restore CA2000
             alertDialog.ListView!.Selector = new ColorDrawable(config.SelectColor.ToPlatform());
 
+            alertDialog.SetCanceledOnTouchOutside(false);
             alertDialog.Show();
 
             if (selected >= 0)
@@ -408,6 +502,15 @@ public sealed partial class DialogImplementation
 
             return true;
         }
+
+        private void OnClosing(Activity closingActivity)
+        {
+            if (closingActivity.Equals(activity))
+            {
+                alertDialog.Dismiss();
+                result.TrySetResult(-1);
+            }
+        }
     }
 
     private sealed class PromptDialog : Java.Lang.Object, IDialogInterfaceOnKeyListener, TextView.IOnEditorActionListener
@@ -424,12 +527,14 @@ public sealed partial class DialogImplementation
         {
             this.activity = activity;
             this.config = config;
+            ActivityResolver.Closing += OnClosing;
         }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
+                ActivityResolver.Closing -= OnClosing;
                 alertDialog.Dispose();
             }
 
@@ -501,6 +606,7 @@ public sealed partial class DialogImplementation
 
             alertDialog.Window!.SetSoftInputMode(suppressSoftInput ? SoftInput.StateHidden : SoftInput.StateVisible);
 
+            alertDialog.SetCanceledOnTouchOutside(false);
             alertDialog.Show();
 
             input.RequestFocus();
@@ -534,6 +640,15 @@ public sealed partial class DialogImplementation
             }
 
             return false;
+        }
+
+        private void OnClosing(Activity closingActivity)
+        {
+            if (closingActivity.Equals(activity))
+            {
+                alertDialog.Dismiss();
+                result.TrySetResult(PromptResult.Cancel);
+            }
         }
     }
 }

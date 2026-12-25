@@ -9,6 +9,8 @@ public static class ActivityResolver
 {
     private static ActivityLifecycleCallbacks? callbacks;
 
+    internal static event Action<Activity>? Closing;
+
     public static Activity CurrentActivity { get; private set; } = default!;
 
     public static void Init(Activity activity)
@@ -24,6 +26,8 @@ public static class ActivityResolver
         activity.Application!.RegisterActivityLifecycleCallbacks(callbacks);
     }
 
+    internal static bool IsClosing(this Activity activity) => activity.IsFinishing || activity.IsChangingConfigurations || activity.IsDestroyed;
+
     private sealed class ActivityLifecycleCallbacks : Java.Lang.Object, Application.IActivityLifecycleCallbacks
     {
         public void OnActivityCreated(Activity activity, Bundle? savedInstanceState)
@@ -33,10 +37,15 @@ public static class ActivityResolver
 
         public void OnActivityDestroyed(Activity activity)
         {
+            Closing?.Invoke(activity);
         }
 
         public void OnActivityPaused(Activity activity)
         {
+            if (activity.IsClosing())
+            {
+                Closing?.Invoke(activity);
+            }
         }
 
         public void OnActivityResumed(Activity activity)

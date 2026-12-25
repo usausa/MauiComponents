@@ -3,7 +3,7 @@ namespace MauiComponents;
 using CommunityToolkit.Maui;
 using CommunityToolkit.Maui.Extensions;
 
-public sealed class PopupNavigator : IPopupNavigator
+public sealed partial class PopupNavigator : IPopupNavigator
 {
     private readonly IPopupFactory popupFactory;
 
@@ -38,7 +38,7 @@ public sealed class PopupNavigator : IPopupNavigator
         try
         {
             var option = optionFactory?.Invoke(type, id);
-            await Application.Current!.Windows[0].Page!.ShowPopupAsync(view, option).ConfigureAwait(true);
+            await ShowAsync(x => x.ShowPopupAsync(view, option)).ConfigureAwait(true);
         }
         finally
         {
@@ -69,7 +69,7 @@ public sealed class PopupNavigator : IPopupNavigator
             }
 
             var option = optionFactory?.Invoke(type, id);
-            await Application.Current!.Windows[0].Page!.ShowPopupAsync(view, option).ConfigureAwait(true);
+            await ShowAsync(x => x.ShowPopupAsync(view, option)).ConfigureAwait(true);
         }
         finally
         {
@@ -90,8 +90,8 @@ public sealed class PopupNavigator : IPopupNavigator
         try
         {
             var option = optionFactory?.Invoke(type, id);
-            var result = await Application.Current!.Windows[0].Page!.ShowPopupAsync<TResult>(view, option).ConfigureAwait(true);
-            return result.Result ?? default!;
+            var result = await ShowAsync(x => x.ShowPopupAsync<TResult>(view, option)).ConfigureAwait(true);
+            return result is null ? default! : result.Result ?? default!;
         }
         finally
         {
@@ -122,14 +122,17 @@ public sealed class PopupNavigator : IPopupNavigator
             }
 
             var option = optionFactory?.Invoke(type, id);
-            var result = await Application.Current!.Windows[0].Page!.ShowPopupAsync<TResult>(view, option).ConfigureAwait(true);
-            return result.Result ?? default!;
+            var result = await ShowAsync(x => x.ShowPopupAsync<TResult>(view, option)).ConfigureAwait(true);
+            return result is null ? default! : result.Result ?? default!;
         }
         finally
         {
             await CloseViewAsync(view).ConfigureAwait(true);
         }
     }
+
+    private static partial ValueTask<T?> ShowAsync<T>(Func<Page, Task<T>> show)
+        where T : class;
 
     public async ValueTask CloseAsync()
     {
