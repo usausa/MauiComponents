@@ -289,6 +289,10 @@
   "spaceBeforeClosingSlash": true,
   "collapseEmptyElements": "whitespace",
 
+  // Attribute values
+  "formatMarkupExtensions": true,
+  "thicknessAttributes": [ "Margin", "Padding", "CornerRadius" ],
+
   // Comments
   "commentPadding": 1
 }
