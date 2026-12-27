@@ -126,6 +126,27 @@ public sealed class PopupNavigatorTests
         Assert.Equal("below", await below.ConfigureAwait(true));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ClosingCompletedJustAfterDismissKeepsPopupBelowOpen(bool withResult)
+    {
+        var gate = new TaskCompletionSource();
+        var below = navigator.PopupAsync<string?>(1);
+        factory.BindingContext = new ClosingContext(() => gate.Task);
+        var above = navigator.PopupAsync<string?>(2);
+
+        var close = withResult ? navigator.CloseAsync("above") : navigator.CloseAsync();
+        Dismiss();
+        gate.SetResult();
+        await close.ConfigureAwait(true);
+        Assert.Null(await above.ConfigureAwait(true));
+
+        Assert.Single(page.Navigation.ModalStack);
+        await navigator.CloseAsync("below");
+        Assert.Equal("below", await below.ConfigureAwait(true));
+    }
+
     [Fact]
     public async Task ClosedWhileDismissingKeepsPopupBelowOpen()
     {
@@ -196,6 +217,24 @@ public sealed class PopupNavigatorTests
         ValueTask CloseAsync() => withResult ? navigator.CloseAsync("result") : navigator.CloseAsync();
     }
 
+    [Fact]
+    public async Task CloseBeforeShownCanBeRetried()
+    {
+        var gate = new TaskCompletionSource();
+        factory.BindingContext = new InitializeContext(() => gate.Task);
+        var value = navigator.PopupAsync<string, string?>(1, "parameter");
+
+        await Assert.ThrowsAnyAsync<Exception>(() => navigator.CloseAsync("early").AsTask());
+        gate.SetResult();
+        while (page.Navigation.ModalStack.Count == 0)
+        {
+            await Task.Delay(1, TestContext.Current.CancellationToken);
+        }
+
+        await navigator.CloseAsync("result");
+        Assert.Equal("result", await value.ConfigureAwait(true));
+    }
+
     private void Dismiss() => page.Navigation.ModalStack[^1].SendBackButtonPressed();
 
     private sealed class TestApplication(Page page) : Application
@@ -208,6 +247,11 @@ public sealed class PopupNavigatorTests
         public object? BindingContext { get; set; }
 
         public ContentView Create(Type type) => new() { BindingContext = BindingContext };
+    }
+
+    private sealed class InitializeContext(Func<Task> initialize) : IPopupInitializeAsync<string>
+    {
+        public async ValueTask Initialize(string parameter) => await initialize().ConfigureAwait(true);
     }
 
     private sealed class ClosingContext(Func<Task> closing) : IPopupClosingAsync

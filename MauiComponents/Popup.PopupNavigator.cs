@@ -151,7 +151,7 @@ public sealed partial class PopupNavigator : IPopupNavigator
             try
             {
                 await NotifyClosingAsync(popup.View).ConfigureAwait(true);
-                if (!popups.Contains(popup))
+                if (IsDismissed(popup.View))
                 {
                     return;
                 }
@@ -174,7 +174,7 @@ public sealed partial class PopupNavigator : IPopupNavigator
             try
             {
                 await NotifyClosingAsync(popup.View).ConfigureAwait(true);
-                if (!popups.Contains(popup))
+                if (IsDismissed(popup.View))
                 {
                     return;
                 }
@@ -214,6 +214,17 @@ public sealed partial class PopupNavigator : IPopupNavigator
         {
             await closingAsync.OnClosing().ConfigureAwait(true);
         }
+    }
+
+    private static bool IsDismissed(ContentView view)
+    {
+        var element = view.Parent;
+        while (element is not null and not Page)
+        {
+            element = element.Parent;
+        }
+
+        return (element is Page page) && !Application.Current!.Windows[0].Page!.Navigation.ModalStack.Contains(page);
     }
 
     private ContentView CreateView(Type type)
