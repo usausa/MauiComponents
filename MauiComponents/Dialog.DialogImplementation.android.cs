@@ -16,59 +16,69 @@ using Microsoft.Maui.Platform;
 
 public sealed partial class DialogImplementation
 {
-    public async partial ValueTask InformationAsync(string message, string? title, string ok)
+    public async partial ValueTask InformationAsync(string message, string? title, string ok, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+
         if (ActivityResolver.CurrentActivity.IsClosing())
         {
             return;
         }
 
         using var dialog = new InformationDialog(ActivityResolver.CurrentActivity, Config);
-        await dialog.ShowAsync(message, title, ok).ConfigureAwait(true);
+        await dialog.ShowAsync(message, title, ok, token).ConfigureAwait(true);
     }
 
-    public async partial ValueTask<bool> ConfirmAsync(string message, string? title, string ok, string cancel, bool defaultPositive)
+    public async partial ValueTask<bool> ConfirmAsync(string message, string? title, string ok, string cancel, bool defaultPositive, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+
         if (ActivityResolver.CurrentActivity.IsClosing())
         {
             return false;
         }
 
         using var dialog = new ConfirmDialog(ActivityResolver.CurrentActivity, Config);
-        return await dialog.ShowAsync(message, title, ok, cancel, defaultPositive).ConfigureAwait(true);
+        return await dialog.ShowAsync(message, title, ok, cancel, defaultPositive, token).ConfigureAwait(true);
     }
 
-    public async partial ValueTask<Confirm3Result> Confirm3Async(string message, string? title, string ok, string cancel, string neutral, bool defaultPositive)
+    public async partial ValueTask<Confirm3Result> Confirm3Async(string message, string? title, string ok, string cancel, string neutral, bool defaultPositive, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+
         if (ActivityResolver.CurrentActivity.IsClosing())
         {
             return Confirm3Result.Negative;
         }
 
         using var dialog = new Confirm3Dialog(ActivityResolver.CurrentActivity, Config);
-        return await dialog.ShowAsync(message, title, ok, cancel, neutral, defaultPositive).ConfigureAwait(true);
+        return await dialog.ShowAsync(message, title, ok, cancel, neutral, defaultPositive, token).ConfigureAwait(true);
     }
 
-    public async partial ValueTask<int> SelectAsync(string[] items, int selected, string? title, string? cancel)
+    public async partial ValueTask<int> SelectAsync(string[] items, int selected, string? title, string? cancel, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+
         if (ActivityResolver.CurrentActivity.IsClosing())
         {
             return -1;
         }
 
         using var dialog = new SelectDialog(ActivityResolver.CurrentActivity, Config);
-        return await dialog.ShowAsync(items, selected, title, cancel).ConfigureAwait(true);
+        return await dialog.ShowAsync(items, selected, title, cancel, token).ConfigureAwait(true);
     }
 
-    public async partial ValueTask<PromptResult> PromptAsync(string? defaultValue, string? message, string? title, string ok, string cancel, string? placeHolder, PromptParameter? parameter)
+    public async partial ValueTask<PromptResult> PromptAsync(string? defaultValue, string? message, string? title, string ok, string cancel, string? placeHolder, PromptParameter? parameter, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
+
         if (ActivityResolver.CurrentActivity.IsClosing())
         {
             return PromptResult.Cancel;
         }
 
         using var dialog = new PromptDialog(ActivityResolver.CurrentActivity, Config);
-        return await dialog.ShowAsync(defaultValue, message, title, ok, cancel, placeHolder, parameter ?? PromptParameter.Default).ConfigureAwait(true);
+        return await dialog.ShowAsync(defaultValue, message, title, ok, cancel, placeHolder, parameter ?? PromptParameter.Default, token).ConfigureAwait(true);
     }
 
     public partial IDisposable Indicator()
@@ -200,6 +210,8 @@ public sealed partial class DialogImplementation
 
         private AndroidX.AppCompat.App.AlertDialog alertDialog = default!;
 
+        private CancellationTokenRegistration registration;
+
         public InformationDialog(Activity activity, DialogConfig config)
         {
             this.activity = activity;
@@ -212,13 +224,14 @@ public sealed partial class DialogImplementation
             if (disposing)
             {
                 ActivityResolver.Closing -= OnClosing;
+                registration.Dispose();
                 alertDialog.Dispose();
             }
 
             base.Dispose(disposing);
         }
 
-        public Task ShowAsync(string message, string? title, string ok)
+        public Task ShowAsync(string message, string? title, string ok, CancellationToken token)
         {
 #pragma warning disable CA2000
             alertDialog = new MaterialAlertDialogBuilder(activity)
@@ -240,6 +253,8 @@ public sealed partial class DialogImplementation
                 button.FocusableInTouchMode = true;
                 button.RequestFocus();
             }
+
+            registration = token.Register(static (state, cancellationToken) => ((InformationDialog)state!).OnCanceled(cancellationToken), this);
 
             return result.Task;
         }
@@ -268,6 +283,12 @@ public sealed partial class DialogImplementation
                 result.TrySetResult();
             }
         }
+
+        private void OnCanceled(CancellationToken token)
+        {
+            alertDialog.Dismiss();
+            result.TrySetCanceled(token);
+        }
     }
 
     private sealed class ConfirmDialog : Java.Lang.Object, IDialogInterfaceOnKeyListener
@@ -279,6 +300,8 @@ public sealed partial class DialogImplementation
         private readonly DialogConfig config;
 
         private AndroidX.AppCompat.App.AlertDialog alertDialog = default!;
+
+        private CancellationTokenRegistration registration;
 
         public ConfirmDialog(Activity activity, DialogConfig config)
         {
@@ -292,13 +315,14 @@ public sealed partial class DialogImplementation
             if (disposing)
             {
                 ActivityResolver.Closing -= OnClosing;
+                registration.Dispose();
                 alertDialog.Dispose();
             }
 
             base.Dispose(disposing);
         }
 
-        public Task<bool> ShowAsync(string message, string? title, string ok, string cancel, bool defaultPositive)
+        public Task<bool> ShowAsync(string message, string? title, string ok, string cancel, bool defaultPositive, CancellationToken token)
         {
 #pragma warning disable CA2000
             alertDialog = new MaterialAlertDialogBuilder(activity)
@@ -322,6 +346,8 @@ public sealed partial class DialogImplementation
                 button.RequestFocus();
             }
 
+            registration = token.Register(static (state, cancellationToken) => ((ConfirmDialog)state!).OnCanceled(cancellationToken), this);
+
             return result.Task;
         }
 
@@ -349,6 +375,12 @@ public sealed partial class DialogImplementation
                 result.TrySetResult(false);
             }
         }
+
+        private void OnCanceled(CancellationToken token)
+        {
+            alertDialog.Dismiss();
+            result.TrySetCanceled(token);
+        }
     }
 
     private sealed class Confirm3Dialog : Java.Lang.Object, IDialogInterfaceOnKeyListener
@@ -360,6 +392,8 @@ public sealed partial class DialogImplementation
         private readonly DialogConfig config;
 
         private AndroidX.AppCompat.App.AlertDialog alertDialog = default!;
+
+        private CancellationTokenRegistration registration;
 
         public Confirm3Dialog(Activity activity, DialogConfig config)
         {
@@ -373,13 +407,14 @@ public sealed partial class DialogImplementation
             if (disposing)
             {
                 ActivityResolver.Closing -= OnClosing;
+                registration.Dispose();
                 alertDialog.Dispose();
             }
 
             base.Dispose(disposing);
         }
 
-        public Task<Confirm3Result> ShowAsync(string message, string? title, string ok, string cancel, string neutral, bool defaultPositive)
+        public Task<Confirm3Result> ShowAsync(string message, string? title, string ok, string cancel, string neutral, bool defaultPositive, CancellationToken token)
         {
 #pragma warning disable CA2000
             alertDialog = new MaterialAlertDialogBuilder(activity)
@@ -404,6 +439,8 @@ public sealed partial class DialogImplementation
                 button.RequestFocus();
             }
 
+            registration = token.Register(static (state, cancellationToken) => ((Confirm3Dialog)state!).OnCanceled(cancellationToken), this);
+
             return result.Task;
         }
 
@@ -431,6 +468,12 @@ public sealed partial class DialogImplementation
                 result.TrySetResult(Confirm3Result.Negative);
             }
         }
+
+        private void OnCanceled(CancellationToken token)
+        {
+            alertDialog.Dismiss();
+            result.TrySetCanceled(token);
+        }
     }
 
     private sealed class SelectDialog : Java.Lang.Object, IDialogInterfaceOnKeyListener
@@ -442,6 +485,8 @@ public sealed partial class DialogImplementation
         private readonly DialogConfig config;
 
         private AndroidX.AppCompat.App.AlertDialog alertDialog = default!;
+
+        private CancellationTokenRegistration registration;
 
         public SelectDialog(Activity activity, DialogConfig config)
         {
@@ -455,13 +500,14 @@ public sealed partial class DialogImplementation
             if (disposing)
             {
                 ActivityResolver.Closing -= OnClosing;
+                registration.Dispose();
                 alertDialog.Dispose();
             }
 
             base.Dispose(disposing);
         }
 
-        public Task<int> ShowAsync(string[] items, int selected, string? title, string? cancel)
+        public Task<int> ShowAsync(string[] items, int selected, string? title, string? cancel, CancellationToken token)
         {
 #pragma warning disable CA2000
             alertDialog = new MaterialAlertDialogBuilder(activity)
@@ -484,6 +530,8 @@ public sealed partial class DialogImplementation
 
             alertDialog.ListView?.RequestFocus();
 
+            registration = token.Register(static (state, cancellationToken) => ((SelectDialog)state!).OnCanceled(cancellationToken), this);
+
             return result.Task;
         }
 
@@ -511,6 +559,12 @@ public sealed partial class DialogImplementation
                 result.TrySetResult(-1);
             }
         }
+
+        private void OnCanceled(CancellationToken token)
+        {
+            alertDialog.Dismiss();
+            result.TrySetCanceled(token);
+        }
     }
 
     private sealed class PromptDialog : Java.Lang.Object, IDialogInterfaceOnKeyListener, TextView.IOnEditorActionListener
@@ -522,6 +576,8 @@ public sealed partial class DialogImplementation
         private readonly DialogConfig config;
 
         private AndroidX.AppCompat.App.AlertDialog alertDialog = default!;
+
+        private CancellationTokenRegistration registration;
 
         public PromptDialog(Activity activity, DialogConfig config)
         {
@@ -535,13 +591,14 @@ public sealed partial class DialogImplementation
             if (disposing)
             {
                 ActivityResolver.Closing -= OnClosing;
+                registration.Dispose();
                 alertDialog.Dispose();
             }
 
             base.Dispose(disposing);
         }
 
-        public Task<PromptResult> ShowAsync(string? defaultValue, string? message, string? title, string ok, string cancel, string? placeHolder, PromptParameter parameter)
+        public Task<PromptResult> ShowAsync(string? defaultValue, string? message, string? title, string ok, string cancel, string? placeHolder, PromptParameter parameter, CancellationToken token)
         {
             var suppressSoftInput = config.SuppressPromptSoftInput?.Invoke() ?? false;
 
@@ -611,6 +668,8 @@ public sealed partial class DialogImplementation
 
             input.RequestFocus();
 
+            registration = token.Register(static (state, cancellationToken) => ((PromptDialog)state!).OnCanceled(cancellationToken), this);
+
             return result.Task;
         }
 
@@ -649,6 +708,12 @@ public sealed partial class DialogImplementation
                 alertDialog.Dismiss();
                 result.TrySetResult(PromptResult.Cancel);
             }
+        }
+
+        private void OnCanceled(CancellationToken token)
+        {
+            alertDialog.Dismiss();
+            result.TrySetCanceled(token);
         }
     }
 }

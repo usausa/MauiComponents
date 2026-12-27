@@ -1,11 +1,12 @@
 namespace MauiComponents;
 
-using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.Provider;
 
 using AndroidX.Core.View;
+
+using Application = Android.App.Application;
 
 public sealed partial class ScreenImplementation
 {
@@ -22,22 +23,17 @@ public sealed partial class ScreenImplementation
     // Orientation
     // ------------------------------------------------------------
 
+#pragma warning disable CA1822
     public partial void SetOrientation(DisplayOrientation orientation)
     {
-        var current = GetOrientation();
-        if (current == orientation)
-        {
-            return;
-        }
-
-        var activity = ActivityResolver.CurrentActivity;
-        activity.RequestedOrientation = orientation switch
+        ActivityResolver.CurrentActivity.RequestedOrientation = orientation switch
         {
             DisplayOrientation.Landscape => ScreenOrientation.Landscape,
             DisplayOrientation.Portrait => ScreenOrientation.Portrait,
-            _ => activity.RequestedOrientation
+            _ => ScreenOrientation.Unspecified
         };
     }
+#pragma warning restore CA1822
 
     // ------------------------------------------------------------
     // Brightness
@@ -117,7 +113,7 @@ public sealed partial class ScreenImplementation
         {
             if (screenStateBroadcastReceiver is null)
             {
-                screenStateBroadcastReceiver = new ScreenStateBroadcastReceiver(ActivityResolver.CurrentActivity, this);
+                screenStateBroadcastReceiver = new ScreenStateBroadcastReceiver(this);
                 screenStateBroadcastReceiver.Register();
             }
         }
@@ -130,27 +126,24 @@ public sealed partial class ScreenImplementation
 
     private sealed class ScreenStateBroadcastReceiver : BroadcastReceiver
     {
-        private readonly Activity activity;
-
         private readonly ScreenImplementation screen;
 
-        public ScreenStateBroadcastReceiver(Activity activity, ScreenImplementation screen)
+        public ScreenStateBroadcastReceiver(ScreenImplementation screen)
         {
-            this.activity = activity;
             this.screen = screen;
         }
 
         public void Register()
         {
 #pragma warning disable CA2000
-            activity.RegisterReceiver(this, new IntentFilter(Intent.ActionScreenOn));
-            activity.RegisterReceiver(this, new IntentFilter(Intent.ActionScreenOff));
+            Application.Context.RegisterReceiver(this, new IntentFilter(Intent.ActionScreenOn));
+            Application.Context.RegisterReceiver(this, new IntentFilter(Intent.ActionScreenOff));
 #pragma warning restore CA2000
         }
 
         public void Unregister()
         {
-            activity.UnregisterReceiver(this);
+            Application.Context.UnregisterReceiver(this);
         }
 
         public override void OnReceive(Context? context, Intent? intent)

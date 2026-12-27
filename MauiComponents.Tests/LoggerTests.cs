@@ -1,6 +1,7 @@
 namespace MauiComponents.Tests;
 
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 
 using Microsoft.Extensions.Logging;
@@ -41,6 +42,27 @@ public sealed class LoggerTests
         var text = SimpleLogFormat.Instance.Format(LogLevel.Information, Timestamp, "Category", "Message", null, Formatter);
 
         Assert.Equal(HeadFormat(Timestamp, "INFO", "Category", "Message"), text);
+    }
+
+    [Theory]
+    [InlineData("ar-SA")]
+    [InlineData("th-TH")]
+    [InlineData("fi-FI")]
+    public void SimpleLogFormatTimestampDoesNotDependOnCulture(string culture)
+    {
+        var previous = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+
+            var text = SimpleLogFormat.Instance.Format(LogLevel.Information, Timestamp, "Category", "Message", null, Formatter);
+
+            Assert.Equal("2026/12/21 10:20:30.123 [INFO] (Category) - Message", text);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previous;
+        }
     }
 
     [Fact]
@@ -90,7 +112,7 @@ public sealed class LoggerTests
     }
 
     private static string HeadFormat(DateTime timestamp, string level, string categoryName, string message) =>
-        $"{timestamp:yyyy/MM/dd HH:mm:ss.fff} [{level}] ({categoryName}) - {message}";
+        String.Create(CultureInfo.InvariantCulture, $"{timestamp:yyyy/MM/dd HH:mm:ss.fff} [{level}] ({categoryName}) - {message}");
 
     private static InvalidOperationException CreateThrownException()
     {

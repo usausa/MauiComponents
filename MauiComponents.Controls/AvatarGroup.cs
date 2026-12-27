@@ -17,7 +17,7 @@ public sealed class AvatarGroup : ContentView
 
     private readonly OverlapPanel panel = new() { ReverseZIndex = true };
 
-    private ItemsObserver? observer;
+    private ItemsObserver<AvatarGroup>? observer;
 
     //--------------------------------------------------------------------------------
     // Property
@@ -186,40 +186,9 @@ public sealed class AvatarGroup : ContentView
     private void OnItemsSourceChanged(INotifyCollectionChanged? collection)
     {
         observer?.Dispose();
-        observer = collection is null ? null : new ItemsObserver(this, collection);
+        observer = collection is null ? null : new ItemsObserver<AvatarGroup>(this, collection, static x => x.BuildContent());
 
         BuildContent();
-    }
-
-    private sealed class ItemsObserver : IDisposable
-    {
-        private readonly WeakReference<AvatarGroup> owner;
-
-        private readonly INotifyCollectionChanged collection;
-
-        public ItemsObserver(AvatarGroup owner, INotifyCollectionChanged collection)
-        {
-            this.owner = new WeakReference<AvatarGroup>(owner);
-            this.collection = collection;
-            collection.CollectionChanged += OnCollectionChanged;
-        }
-
-        public void Dispose()
-        {
-            collection.CollectionChanged -= OnCollectionChanged;
-        }
-
-        private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (owner.TryGetTarget(out var group))
-            {
-                group.BuildContent();
-            }
-            else
-            {
-                Dispose();
-            }
-        }
     }
 
     //--------------------------------------------------------------------------------

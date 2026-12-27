@@ -3,6 +3,7 @@ namespace MauiComponents.Generator.Tests;
 using System.Collections.Generic;
 
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 using SourceGenerateHelper.Testing;
 
@@ -34,6 +35,7 @@ internal static class GeneratorTestHelper
 
     private static GeneratorTestRunner Runner => GeneratorTestRunner
         .For<PopupGenerator>()
+        .WithLanguageVersion(LanguageVersion.CSharp14)
         .WithDiagnosticPrefix("MC");
 
     public static IReadOnlyList<Diagnostic> GetDiagnostics(string source) => Runner.GetDiagnostics(source);
@@ -49,4 +51,7 @@ internal static class GeneratorTestHelper
 
     public static IncrementalRunResult RunIncremental(string source, string addedSource) =>
         Runner.WithTracking().RunIncremental(source, addedSource);
+
+    public static IncrementalRunResult RunIncrementalEdit(string source, string editedSource) =>
+        Runner.WithTracking().RunIncrementalEdit(source, editedSource);
 }

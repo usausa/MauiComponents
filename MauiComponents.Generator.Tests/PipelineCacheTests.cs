@@ -97,4 +97,30 @@ public sealed class PipelineCacheTests
         // Assert
         Assert.Contains(result.OutputReasons, static x => x.IsChanged());
     }
+
+    [Fact]
+    public void UnrelatedEditInTheSameFileKeepsOutputCached()
+    {
+        // Arrange & Act
+        var result = GeneratorTestHelper.RunIncrementalEdit(Source, Source.Replace("Alert,", "Alert, Select,", StringComparison.Ordinal));
+
+        // Assert
+        Assert.Equal(result.FirstGeneratedText, result.SecondGeneratedText);
+        Assert.NotEmpty(result.OutputReasons);
+        Assert.DoesNotContain(result.OutputReasons, static x => x.IsChanged());
+    }
+
+    [Theory]
+    [InlineData("[Popup(PopupId.Alert)]", "[Popup(PopupId.Confirm)]", "global::Test.PopupId.Confirm")]
+    [InlineData("[Popup(PopupId.Alert)]", "", "yield break;")]
+    [InlineData("class AlertPopup", "class RenamedPopup", "typeof(global::Test.RenamedPopup)")]
+    public void TargetEditInTheSameFileRebuildsOutput(string before, string after, string expected)
+    {
+        // Arrange & Act
+        var result = GeneratorTestHelper.RunIncrementalEdit(Source, Source.Replace(before, after, StringComparison.Ordinal));
+
+        // Assert
+        Assert.DoesNotContain(expected, result.FirstGeneratedText, StringComparison.Ordinal);
+        Assert.Contains(expected, result.SecondGeneratedText, StringComparison.Ordinal);
+    }
 }

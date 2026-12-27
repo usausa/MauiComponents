@@ -27,7 +27,7 @@ internal static class Diagnostics
     public static DiagnosticDescriptor InvalidMethodReturnType { get; } = new(
         id: "MC0003",
         title: "Invalid method return type",
-        messageFormat: "[PopupSource] return type must be IEnumerable<KeyValuePair<ViewId, Type>>. method=[{0}]",
+        messageFormat: "[PopupSource] return type must be IEnumerable<KeyValuePair<TId, Type>>. method=[{0}]",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
@@ -50,4 +50,30 @@ internal static class Diagnostics
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         customTags: DiagnosticTags.NotSuppressible);
+
+    public static DiagnosticDescriptor GenericPopupClass { get; } = new(
+        id: "MC0006",
+        title: "Popup class is generic",
+        messageFormat: "[Popup] class must not be generic or nested in a generic type, and is not registered. class=[{0}]",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        customTags: DiagnosticTags.NotSuppressible);
+
+    public static DiagnosticDescriptor DuplicatePopupId { get; } = new(
+        id: "MC0007",
+        title: "Popup id is duplicated",
+        messageFormat: "[Popup] id is already used by another class. id=[{0}], class=[{1}], other=[{2}]",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        customTags: DiagnosticTags.NotSuppressible);
+
+    public static DiagnosticDescriptor UnmatchedPopupIdType { get; } = new(
+        id: "MC0008",
+        title: "Popup id type does not match",
+        messageFormat: "[Popup] id type does not match any [PopupSource] method, and the class is not registered. class=[{0}], type=[{1}]",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
 }

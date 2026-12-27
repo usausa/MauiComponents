@@ -59,7 +59,30 @@ public sealed partial class ScreenImplementation
     // Orientation
     // ------------------------------------------------------------
 
-    public partial void SetOrientation(DisplayOrientation orientation) => throw new NotSupportedException();
+#pragma warning disable CA1822
+    public partial void SetOrientation(DisplayOrientation orientation)
+    {
+        if (!OperatingSystem.IsIOSVersionAtLeast(16))
+        {
+            return;
+        }
+
+        var window = GetKeyWindow();
+        if (window?.WindowScene is null)
+        {
+            return;
+        }
+
+        window.RootViewController?.SetNeedsUpdateOfSupportedInterfaceOrientations();
+        using var preferences = new UIWindowSceneGeometryPreferencesIOS(orientation switch
+        {
+            DisplayOrientation.Landscape => UIInterfaceOrientationMask.Landscape,
+            DisplayOrientation.Portrait => UIInterfaceOrientationMask.Portrait,
+            _ => UIInterfaceOrientationMask.All
+        });
+        window.WindowScene.RequestGeometryUpdate(preferences, null);
+    }
+#pragma warning restore CA1822
 
     // ------------------------------------------------------------
     // State

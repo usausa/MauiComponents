@@ -54,15 +54,15 @@ public interface IProgress : IDisposable
 
 public interface IDialog
 {
-    ValueTask InformationAsync(string message, string? title = null, string ok = "OK");
+    ValueTask InformationAsync(string message, string? title = null, string ok = "OK", CancellationToken token = default);
 
-    ValueTask<bool> ConfirmAsync(string message, string? title = null, string ok = "OK", string cancel = "Cancel", bool defaultPositive = false);
+    ValueTask<bool> ConfirmAsync(string message, string? title = null, string ok = "OK", string cancel = "Cancel", bool defaultPositive = false, CancellationToken token = default);
 
-    ValueTask<Confirm3Result> Confirm3Async(string message, string? title = null, string ok = "Yes", string cancel = "No", string neutral = "Maybe", bool defaultPositive = false);
+    ValueTask<Confirm3Result> Confirm3Async(string message, string? title = null, string ok = "Yes", string cancel = "No", string neutral = "Maybe", bool defaultPositive = false, CancellationToken token = default);
 
-    ValueTask<int> SelectAsync(string[] items, int selected = -1, string? title = null, string? cancel = null);
+    ValueTask<int> SelectAsync(string[] items, int selected = -1, string? title = null, string? cancel = null, CancellationToken token = default);
 
-    ValueTask<PromptResult> PromptAsync(string? defaultValue = null, string? message = null, string? title = null, string ok = "OK", string cancel = "Cancel", string? placeHolder = null, PromptParameter? parameter = null);
+    ValueTask<PromptResult> PromptAsync(string? defaultValue = null, string? message = null, string? title = null, string ok = "OK", string cancel = "Cancel", string? placeHolder = null, PromptParameter? parameter = null, CancellationToken token = default);
 
     IDisposable Indicator();
 
@@ -74,19 +74,19 @@ public interface IDialog
 
     void Snackbar(string message, int duration = 1000, Color? color = null, Color? textColor = null);
 
-    ValueTask Toast(string text, bool longDuration = false, double textSize = 14);
+    ValueTask ToastAsync(string text, bool longDuration = false, double textSize = 14);
 }
 
 public static class DialogExtensions
 {
-    public static async ValueTask<T?> SelectAsync<T>(this IDialog dialog, IList<T> items, Func<T, string> formatter, int selected = -1, string? title = null, string? cancel = null)
+    public static async ValueTask<T?> SelectAsync<T>(this IDialog dialog, IList<T> items, Func<T, string> formatter, int selected = -1, string? title = null, string? cancel = null, CancellationToken token = default)
     {
         var strings = new string[items.Count];
         for (var i = 0; i < items.Count; i++)
         {
             strings[i] = formatter(items[i]);
         }
-        var index = await dialog.SelectAsync(strings, selected, title, cancel).ConfigureAwait(true);
+        var index = await dialog.SelectAsync(strings, selected, title, cancel, token).ConfigureAwait(true);
         return index >= 0 ? items[index] : default;
     }
 }

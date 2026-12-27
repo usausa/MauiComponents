@@ -1,6 +1,7 @@
 namespace MauiComponents.Controls;
 
 using System.Collections;
+using System.Collections.Specialized;
 using System.Windows.Input;
 
 using Microsoft.Maui.Controls.Shapes;
@@ -15,6 +16,12 @@ public sealed class ChipGroup : ContentView
     private const double HeightPadding = 13;
 
     //--------------------------------------------------------------------------------
+    // Member
+    //--------------------------------------------------------------------------------
+
+    private ItemsObserver<ChipGroup>? observer;
+
+    //--------------------------------------------------------------------------------
     // Property
     //--------------------------------------------------------------------------------
 
@@ -22,7 +29,7 @@ public sealed class ChipGroup : ContentView
         nameof(ItemsSource),
         typeof(IEnumerable),
         typeof(ChipGroup),
-        propertyChanged: static (bindable, _, _) => ((ChipGroup)bindable).CreateChips());
+        propertyChanged: static (bindable, _, newValue) => ((ChipGroup)bindable).OnItemsSourceChanged(newValue as INotifyCollectionChanged));
 
     public static readonly BindableProperty ItemTemplateProperty = BindableProperty.Create(
         nameof(ItemTemplate),
@@ -225,6 +232,14 @@ public sealed class ChipGroup : ContentView
     //--------------------------------------------------------------------------------
     // Chip
     //--------------------------------------------------------------------------------
+
+    private void OnItemsSourceChanged(INotifyCollectionChanged? collection)
+    {
+        observer?.Dispose();
+        observer = collection is null ? null : new ItemsObserver<ChipGroup>(this, collection, static x => x.CreateChips());
+
+        CreateChips();
+    }
 
     private void CreateChips()
     {

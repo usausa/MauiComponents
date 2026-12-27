@@ -4,9 +4,11 @@ using System.Diagnostics;
 
 using Microsoft.Maui.Devices.Sensors;
 
-public sealed class LocationService : ILocationService, IDisposable
+public sealed class LocationService : ILocationService
 {
     public event EventHandler<LocationEventArgs>? LocationChanged;
+
+    public event EventHandler<LocationFailedEventArgs>? LocationFailed;
 
     private readonly IGeolocation geolocation;
 
@@ -53,12 +55,7 @@ public sealed class LocationService : ILocationService, IDisposable
 #pragma warning disable CA1031
                 try
                 {
-                    var request = new GeolocationRequest(accuracy, period);
-                    var location = await geolocation.GetLocationAsync(request, cancel).ConfigureAwait(true);
-                    if ((location is not null) && !cancel.IsCancellationRequested)
-                    {
-                        LocationChanged?.Invoke(this, new LocationEventArgs(location));
-                    }
+                    await UpdateLocationAsync(new GeolocationRequest(accuracy, period), cancel).ConfigureAwait(true);
                 }
                 catch (OperationCanceledException)
                 {
@@ -75,6 +72,30 @@ public sealed class LocationService : ILocationService, IDisposable
         catch (OperationCanceledException)
         {
             // Ignore
+        }
+    }
+
+    private async Task UpdateLocationAsync(GeolocationRequest request, CancellationToken cancel)
+    {
+        Location? location;
+        try
+        {
+            location = await geolocation.GetLocationAsync(request, cancel).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Trace.WriteLine(ex);
+            if (!cancel.IsCancellationRequested)
+            {
+                LocationFailed?.Invoke(this, new LocationFailedEventArgs(ex));
+            }
+
+            return;
+        }
+
+        if ((location is not null) && !cancel.IsCancellationRequested)
+        {
+            LocationChanged?.Invoke(this, new LocationEventArgs(location));
         }
     }
 

@@ -1,6 +1,7 @@
 namespace MauiComponents.Controls;
 
 using System.Collections;
+using System.Collections.Specialized;
 
 public sealed class TabStrip : ContentView
 {
@@ -28,6 +29,8 @@ public sealed class TabStrip : ContentView
 
     private readonly BoxView indicator;
 
+    private ItemsObserver<TabStrip>? observer;
+
     //--------------------------------------------------------------------------------
     // Property
     //--------------------------------------------------------------------------------
@@ -36,7 +39,7 @@ public sealed class TabStrip : ContentView
         nameof(ItemsSource),
         typeof(IEnumerable),
         typeof(TabStrip),
-        propertyChanged: static (bindable, _, _) => ((TabStrip)bindable).CreateHeaders());
+        propertyChanged: static (bindable, _, newValue) => ((TabStrip)bindable).OnItemsSourceChanged(newValue as INotifyCollectionChanged));
 
     public static readonly BindableProperty ItemTemplateProperty = BindableProperty.Create(
         nameof(ItemTemplate),
@@ -169,6 +172,14 @@ public sealed class TabStrip : ContentView
     //--------------------------------------------------------------------------------
     // Header
     //--------------------------------------------------------------------------------
+
+    private void OnItemsSourceChanged(INotifyCollectionChanged? collection)
+    {
+        observer?.Dispose();
+        observer = collection is null ? null : new ItemsObserver<TabStrip>(this, collection, static x => x.CreateHeaders());
+
+        CreateHeaders();
+    }
 
     private void CreateHeaders()
     {

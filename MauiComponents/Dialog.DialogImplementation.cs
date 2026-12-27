@@ -24,21 +24,21 @@ public sealed partial class DialogImplementation : IDialog
         this.deviceDisplay = deviceDisplay;
     }
 
-    public partial ValueTask InformationAsync(string message, string? title, string ok);
+    public partial ValueTask InformationAsync(string message, string? title, string ok, CancellationToken token);
 
-    public partial ValueTask<bool> ConfirmAsync(string message, string? title, string ok, string cancel, bool defaultPositive);
+    public partial ValueTask<bool> ConfirmAsync(string message, string? title, string ok, string cancel, bool defaultPositive, CancellationToken token);
 
-    public partial ValueTask<Confirm3Result> Confirm3Async(string message, string? title, string ok, string cancel, string neutral, bool defaultPositive);
+    public partial ValueTask<Confirm3Result> Confirm3Async(string message, string? title, string ok, string cancel, string neutral, bool defaultPositive, CancellationToken token);
 
-    public partial ValueTask<int> SelectAsync(string[] items, int selected, string? title, string? cancel);
+    public partial ValueTask<int> SelectAsync(string[] items, int selected, string? title, string? cancel, CancellationToken token);
 
-    public partial ValueTask<PromptResult> PromptAsync(string? defaultValue, string? message, string? title, string ok, string cancel, string? placeHolder, PromptParameter? parameter);
+    public partial ValueTask<PromptResult> PromptAsync(string? defaultValue, string? message, string? title, string ok, string cancel, string? placeHolder, PromptParameter? parameter, CancellationToken token);
 
     public partial IDisposable Indicator();
 
     public partial void Snackbar(string message, int duration, Color? color, Color? textColor);
 
-    public async ValueTask Toast(string text, bool longDuration, double textSize)
+    public async ValueTask ToastAsync(string text, bool longDuration, double textSize)
     {
         var toast = CommunityToolkit.Maui.Alerts.Toast.Make(text, longDuration ? ToastDuration.Long : ToastDuration.Short, textSize);
         await toast.Show().ConfigureAwait(true);

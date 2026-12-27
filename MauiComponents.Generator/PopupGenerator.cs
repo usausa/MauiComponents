@@ -19,6 +19,8 @@ public sealed class PopupGenerator : IIncrementalGenerator
     private const string KeyValuePairName = "System.Collections.Generic.KeyValuePair`2";
     private const string TypeName = "System.Type";
 
+    private const string GlobalPrefix = "global::";
+
     // ------------------------------------------------------------
     // Initialize
     // ------------------------------------------------------------
@@ -40,9 +42,8 @@ public sealed class PopupGenerator : IIncrementalGenerator
             .ForAttributeWithMetadataName(
                 PopupAttributeName,
                 static (node, _) => IsPopupIdTargetSyntax(node),
-                static (context, _) => GetPopupIdModel(context))
-            .Where(static x => x is not null)
-            .Collect();
+                static (context, _) => GetPopupIdTarget(context))
+            .Where(static x => x is not null);
         var popupTreeProvider = context.ForAttributeWithMetadataNameSyntaxTrees(
             PopupAttributeName,
             static (node, _) => IsPopupIdTargetSyntax(node));
@@ -51,11 +52,11 @@ public sealed class PopupGenerator : IIncrementalGenerator
             sourceProvider.Combine(sourceTreeProvider),
             static (context, pair) => context.ReportDiagnostics(pair.Left.SelectError().Concat(FindHintNameCollisions(pair.Left).Values).Distinct(), pair.Right));
         context.RegisterSourceOutput(
-            popupProvider.Combine(popupTreeProvider),
-            static (context, pair) => context.ReportDiagnostics(pair.Left.SelectError().Distinct(), pair.Right));
+            popupProvider.Collect().Combine(sourceProvider).Combine(popupTreeProvider),
+            static (context, pair) => context.ReportDiagnostics(pair.Left.Left.SelectError().Concat(FindPopupIdProblems(pair.Left.Left, pair.Left.Right)).Distinct(), pair.Right));
 
         var models = sourceProvider
-            .Combine(popupProvider)
+            .Combine(popupProvider.SelectMany(static (x, _) => x.Value.Popups).Collect())
             .SelectMany(static (pair, token) => JoinSourcesWithPopups(pair.Left, pair.Right, token));
 
         context.RegisterImplementationSourceOutput(models, static (context, model) => Execute(context, model));
@@ -126,16 +127,27 @@ public sealed class PopupGenerator : IIncrementalGenerator
     private static bool IsPopupIdTargetSyntax(SyntaxNode node) =>
         node is ClassDeclarationSyntax;
 
-    private static Result<EquatableArray<PopupIdModel>> GetPopupIdModel(GeneratorAttributeSyntaxContext context)
+    private static Result<PopupIdTarget> GetPopupIdTarget(GeneratorAttributeSyntaxContext context)
     {
-        if (!IsReferable((INamedTypeSymbol)context.TargetSymbol))
+        var type = (INamedTypeSymbol)context.TargetSymbol;
+        var location = LocationInfo.CreateFrom(((ClassDeclarationSyntax)context.TargetNode).Identifier.GetLocation());
+
+        Result<PopupIdTarget> Invalid(DiagnosticDescriptor descriptor) =>
+            new(
+                new PopupIdTarget(EquatableArray<PopupIdModel>.Empty, location),
+                new EquatableArray<DiagnosticInfo>([new DiagnosticInfo(descriptor, location, type.ToDisplayString())]));
+
+        if (!IsReferable(type))
         {
-            return new Result<EquatableArray<PopupIdModel>>(
-                EquatableArray<PopupIdModel>.Empty,
-                new EquatableArray<DiagnosticInfo>([new DiagnosticInfo(Diagnostics.InvalidPopupClass, ((ClassDeclarationSyntax)context.TargetNode).Identifier.GetLocation(), context.TargetSymbol.ToDisplayString())]));
+            return Invalid(Diagnostics.InvalidPopupClass);
         }
 
-        var className = context.TargetSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        if (type.IsGenericType)
+        {
+            return Invalid(Diagnostics.GenericPopupClass);
+        }
+
+        var className = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
         var popups = new List<PopupIdModel>();
         foreach (var attribute in context.Attributes)
@@ -146,7 +158,7 @@ public sealed class PopupGenerator : IIncrementalGenerator
             }
         }
 
-        return Results.Success(new EquatableArray<PopupIdModel>(popups.ToArray()));
+        return Results.Success(new PopupIdTarget(new EquatableArray<PopupIdModel>(popups.ToArray()), location));
     }
 
     private static bool IsReferable(INamedTypeSymbol type)
@@ -186,16 +198,55 @@ public sealed class PopupGenerator : IIncrementalGenerator
         return collisions;
     }
 
+    private static List<DiagnosticInfo> FindPopupIdProblems(
+        ImmutableArray<Result<PopupIdTarget>> popupResults,
+        ImmutableArray<Result<SourceModel>> sourceResults)
+    {
+        var problems = new List<DiagnosticInfo>();
+        var idTypes = new HashSet<string>(sourceResults.SelectValue().Select(static x => x.PopupIdClassFullName), StringComparer.Ordinal);
+        if (idTypes.Count == 0)
+        {
+            return problems;
+        }
+
+        var hasSourceError = sourceResults.SelectError().Any();
+        var firsts = new Dictionary<(string Type, string Id), string>();
+        foreach (var target in popupResults.SelectValue())
+        {
+            foreach (var popup in target.Popups)
+            {
+                if (!idTypes.Contains(popup.PopupIdClassFullName))
+                {
+                    if (!hasSourceError)
+                    {
+                        problems.Add(new DiagnosticInfo(Diagnostics.UnmatchedPopupIdType, target.Location, ToMessageName(popup.ClassFullName), ToMessageName(popup.PopupIdClassFullName)));
+                    }
+                }
+                else if (!firsts.TryGetValue((popup.PopupIdClassFullName, popup.PopupIdFullName), out var first))
+                {
+                    firsts.Add((popup.PopupIdClassFullName, popup.PopupIdFullName), popup.ClassFullName);
+                }
+                else if (first != popup.ClassFullName)
+                {
+                    problems.Add(new DiagnosticInfo(Diagnostics.DuplicatePopupId, target.Location, ToMessageName(popup.PopupIdFullName), ToMessageName(popup.ClassFullName), ToMessageName(first)));
+                }
+            }
+        }
+
+        return problems;
+    }
+
+    private static string ToMessageName(string name) =>
+        name.StartsWith(GlobalPrefix, StringComparison.Ordinal) ? name.Substring(GlobalPrefix.Length) : name;
+
     private static ImmutableArray<PopupSourceModel> JoinSourcesWithPopups(
         ImmutableArray<Result<SourceModel>> sourceResults,
-        ImmutableArray<Result<EquatableArray<PopupIdModel>>> popupResults,
+        ImmutableArray<PopupIdModel> popupIds,
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
-        var popupMap = popupResults
-            .SelectValue()
-            .SelectMany(static x => x)
+        var popupMap = popupIds
             .Distinct()
             .GroupBy(static x => x.PopupIdClassFullName)
             .ToDictionary(static x => x.Key, static x => x.ToArray());

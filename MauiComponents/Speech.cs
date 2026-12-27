@@ -16,7 +16,7 @@ public sealed class SpeechRecognizeEventArgs : EventArgs
     }
 }
 
-public interface ISpeechService
+public interface ISpeechService : IDisposable
 {
     event EventHandler<SpeechRecognizeEventArgs>? Recognized;
 

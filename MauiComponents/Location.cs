@@ -12,9 +12,21 @@ public sealed class LocationEventArgs : EventArgs
     }
 }
 
-public interface ILocationService
+public sealed class LocationFailedEventArgs : EventArgs
+{
+    public Exception Exception { get; }
+
+    public LocationFailedEventArgs(Exception exception)
+    {
+        Exception = exception;
+    }
+}
+
+public interface ILocationService : IDisposable
 {
     event EventHandler<LocationEventArgs>? LocationChanged;
+
+    event EventHandler<LocationFailedEventArgs>? LocationFailed;
 
     bool IsRunning { get; }
 

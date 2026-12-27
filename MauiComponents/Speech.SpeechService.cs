@@ -5,7 +5,7 @@ using System.Threading;
 
 using CommunityToolkit.Maui.Media;
 
-public sealed class SpeechService : ISpeechService, IDisposable
+public sealed class SpeechService : ISpeechService
 {
     public event EventHandler<SpeechRecognizeEventArgs>? Recognized;
 
@@ -145,6 +145,8 @@ public sealed class SpeechService : ISpeechService, IDisposable
         }
 
         CancelSource(source);
+        _ = speechToText.StopListenAsync(CancellationToken.None);
+        NotifyCompleted(recognizingText);
     }
 
     public async ValueTask RecognizeCancelAsync()

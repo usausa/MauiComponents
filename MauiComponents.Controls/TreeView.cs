@@ -1,5 +1,7 @@
 namespace MauiComponents.Controls;
 
+using System.Collections.Specialized;
+
 public sealed class TreeView : ContentView
 {
     //--------------------------------------------------------------------------------
@@ -7,6 +9,8 @@ public sealed class TreeView : ContentView
     //--------------------------------------------------------------------------------
 
     private readonly VerticalStackLayout container;
+
+    private ItemsObserver<TreeView>? observer;
 
     //--------------------------------------------------------------------------------
     // Property
@@ -16,7 +20,7 @@ public sealed class TreeView : ContentView
         nameof(ItemsSource),
         typeof(IReadOnlyList<TreeNode>),
         typeof(TreeView),
-        propertyChanged: static (bindable, _, _) => ((TreeView)bindable).Rebuild());
+        propertyChanged: static (bindable, _, newValue) => ((TreeView)bindable).OnItemsSourceChanged(newValue as INotifyCollectionChanged));
 
     public static readonly BindableProperty SelectedNodeProperty = BindableProperty.Create(
         nameof(SelectedNode),
@@ -231,6 +235,14 @@ public sealed class TreeView : ContentView
     //--------------------------------------------------------------------------------
     // Content
     //--------------------------------------------------------------------------------
+
+    private void OnItemsSourceChanged(INotifyCollectionChanged? collection)
+    {
+        observer?.Dispose();
+        observer = collection is null ? null : new ItemsObserver<TreeView>(this, collection, static x => x.Rebuild());
+
+        Rebuild();
+    }
 
     private void Rebuild()
     {

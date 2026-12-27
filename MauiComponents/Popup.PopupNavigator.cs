@@ -1,6 +1,7 @@
 namespace MauiComponents;
 
 using CommunityToolkit.Maui;
+using CommunityToolkit.Maui.Core;
 using CommunityToolkit.Maui.Extensions;
 
 public sealed partial class PopupNavigator : IPopupNavigator
@@ -13,9 +14,7 @@ public sealed partial class PopupNavigator : IPopupNavigator
 
     private readonly Dictionary<object, Type> popupTypes;
 
-    private readonly List<ContentView> views = [];
-
-    private int closingDepth;
+    private readonly List<PopupEntry> popups = [];
 
     public PopupNavigator(IPopupFactory popupFactory, IEnumerable<IPopupPlugin> plugins, PopupNavigatorConfig config)
     {
@@ -34,7 +33,7 @@ public sealed partial class PopupNavigator : IPopupNavigator
 
         var view = CreateView(type);
 
-        OpenView(view);
+        var popup = OpenView(view);
         try
         {
             var option = optionFactory?.Invoke(type, id);
@@ -42,7 +41,7 @@ public sealed partial class PopupNavigator : IPopupNavigator
         }
         finally
         {
-            await CloseViewAsync(view).ConfigureAwait(true);
+            await CloseViewAsync(popup).ConfigureAwait(true);
         }
     }
 
@@ -55,7 +54,7 @@ public sealed partial class PopupNavigator : IPopupNavigator
 
         var view = CreateView(type);
 
-        OpenView(view);
+        var popup = OpenView(view);
         try
         {
             if (view.BindingContext is IPopupInitialize<TParameter> initialize)
@@ -73,7 +72,7 @@ public sealed partial class PopupNavigator : IPopupNavigator
         }
         finally
         {
-            await CloseViewAsync(view).ConfigureAwait(true);
+            await CloseViewAsync(popup).ConfigureAwait(true);
         }
     }
 
@@ -86,16 +85,16 @@ public sealed partial class PopupNavigator : IPopupNavigator
 
         var view = CreateView(type);
 
-        OpenView(view);
+        var popup = OpenView(view);
         try
         {
             var option = optionFactory?.Invoke(type, id);
             var result = await ShowAsync(x => x.ShowPopupAsync<TResult>(view, option)).ConfigureAwait(true);
-            return result is null ? default! : result.Result ?? default!;
+            return ResolveResult(popup, result);
         }
         finally
         {
-            await CloseViewAsync(view).ConfigureAwait(true);
+            await CloseViewAsync(popup).ConfigureAwait(true);
         }
     }
 
@@ -108,7 +107,7 @@ public sealed partial class PopupNavigator : IPopupNavigator
 
         var view = CreateView(type);
 
-        OpenView(view);
+        var popup = OpenView(view);
         try
         {
             if (view.BindingContext is IPopupInitialize<TParameter> initialize)
@@ -123,12 +122,22 @@ public sealed partial class PopupNavigator : IPopupNavigator
 
             var option = optionFactory?.Invoke(type, id);
             var result = await ShowAsync(x => x.ShowPopupAsync<TResult>(view, option)).ConfigureAwait(true);
-            return result is null ? default! : result.Result ?? default!;
+            return ResolveResult(popup, result);
         }
         finally
         {
-            await CloseViewAsync(view).ConfigureAwait(true);
+            await CloseViewAsync(popup).ConfigureAwait(true);
         }
+    }
+
+    private static TResult ResolveResult<TResult>(PopupEntry popup, IPopupResult<TResult>? result)
+    {
+        if (popup.Result is TResult value)
+        {
+            return value;
+        }
+
+        return (result is null) || result.WasDismissedByTappingOutsideOfPopup ? default! : result.Result ?? default!;
     }
 
     private static partial ValueTask<T?> ShowAsync<T>(Func<Page, Task<T>> show)
@@ -136,17 +145,17 @@ public sealed partial class PopupNavigator : IPopupNavigator
 
     public async ValueTask CloseAsync()
     {
-        var view = BeginClose();
-        if (view is not null)
+        var popup = BeginClose();
+        if (popup is not null)
         {
             try
             {
-                await NotifyClosingAsync(view).ConfigureAwait(true);
+                await NotifyClosingAsync(popup.View).ConfigureAwait(true);
                 await Application.Current!.Windows[0].Page!.ClosePopupAsync().ConfigureAwait(true);
             }
             catch
             {
-                closingDepth = 0;
+                popup.IsClosing = false;
                 throw;
             }
         }
@@ -154,31 +163,34 @@ public sealed partial class PopupNavigator : IPopupNavigator
 
     public async ValueTask CloseAsync<TResult>(TResult result)
     {
-        var view = BeginClose();
-        if (view is not null)
+        var popup = BeginClose();
+        if (popup is not null)
         {
             try
             {
-                await NotifyClosingAsync(view).ConfigureAwait(true);
+                await NotifyClosingAsync(popup.View).ConfigureAwait(true);
+                popup.Result = result;
                 await Application.Current!.Windows[0].Page!.ClosePopupAsync(result).ConfigureAwait(true);
             }
             catch
             {
-                closingDepth = 0;
+                popup.Result = null;
+                popup.IsClosing = false;
                 throw;
             }
         }
     }
 
-    private ContentView? BeginClose()
+    private PopupEntry? BeginClose()
     {
-        if ((views.Count == 0) || (closingDepth == views.Count))
+        if ((popups.Count == 0) || popups[^1].IsClosing)
         {
             return null;
         }
 
-        closingDepth = views.Count;
-        return views[^1];
+        var popup = popups[^1];
+        popup.IsClosing = true;
+        return popup;
     }
 
     private static async ValueTask NotifyClosingAsync(ContentView view)
@@ -211,28 +223,28 @@ public sealed partial class PopupNavigator : IPopupNavigator
         return view;
     }
 
-    private void OpenView(ContentView view)
+    private PopupEntry OpenView(ContentView view)
     {
-        views.Add(view);
+        var popup = new PopupEntry(view);
+        popups.Add(popup);
 
         foreach (var plugin in plugins)
         {
             plugin.OnOpening(view);
         }
+
+        return popup;
     }
 
-    private async ValueTask CloseViewAsync(ContentView view)
+    private async ValueTask CloseViewAsync(PopupEntry popup)
     {
-        if (closingDepth == views.Count)
-        {
-            closingDepth = 0;
-        }
-        else
+        var view = popup.View;
+        if (!popup.IsClosing)
         {
             await NotifyClosingAsync(view).ConfigureAwait(true);
         }
 
-        views.Remove(view);
+        popups.Remove(popup);
 
         foreach (var plugin in plugins)
         {
@@ -268,5 +280,14 @@ public sealed partial class PopupNavigator : IPopupNavigator
         {
             Cleanup(child);
         }
+    }
+
+    private sealed class PopupEntry(ContentView view)
+    {
+        public ContentView View { get; } = view;
+
+        public bool IsClosing { get; set; }
+
+        public object? Result { get; set; }
     }
 }

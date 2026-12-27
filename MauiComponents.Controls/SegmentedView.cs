@@ -1,6 +1,7 @@
 namespace MauiComponents.Controls;
 
 using System.Collections;
+using System.Collections.Specialized;
 using System.Windows.Input;
 
 using Microsoft.Maui.Controls.Shapes;
@@ -27,6 +28,8 @@ public sealed class SegmentedView : ContentView
 
     private double position;
 
+    private ItemsObserver<SegmentedView>? observer;
+
     //--------------------------------------------------------------------------------
     // Property
     //--------------------------------------------------------------------------------
@@ -35,7 +38,7 @@ public sealed class SegmentedView : ContentView
         nameof(ItemsSource),
         typeof(IEnumerable),
         typeof(SegmentedView),
-        propertyChanged: static (bindable, _, _) => ((SegmentedView)bindable).CreateSegments());
+        propertyChanged: static (bindable, _, newValue) => ((SegmentedView)bindable).OnItemsSourceChanged(newValue as INotifyCollectionChanged));
 
     public static readonly BindableProperty ItemStyleProperty = BindableProperty.Create(
         nameof(ItemStyle),
@@ -233,6 +236,14 @@ public sealed class SegmentedView : ContentView
     //--------------------------------------------------------------------------------
     // Segment
     //--------------------------------------------------------------------------------
+
+    private void OnItemsSourceChanged(INotifyCollectionChanged? collection)
+    {
+        observer?.Dispose();
+        observer = collection is null ? null : new ItemsObserver<SegmentedView>(this, collection, static x => x.CreateSegments());
+
+        CreateSegments();
+    }
 
     private void CreateSegments()
     {

@@ -1,5 +1,6 @@
 namespace MauiComponents;
 
+using System.Globalization;
 using System.Runtime.CompilerServices;
 
 using Microsoft.Extensions.Logging;
@@ -16,7 +17,7 @@ public sealed class SimpleLogFormat : LogFormat
         Exception? exception,
         Func<TState, Exception?, string> formatter)
     {
-        var message = $"{timestamp:yyyy/MM/dd HH:mm:ss.fff} [{LogLevelFormat(logLevel)}] ({categoryName}) - {formatter(state, exception)}";
+        var message = String.Create(CultureInfo.InvariantCulture, $"{timestamp:yyyy/MM/dd HH:mm:ss.fff} [{LogLevelFormat(logLevel)}] ({categoryName}) - {formatter(state, exception)}");
         return exception is null ? message : message + Environment.NewLine + exception;
     }
 

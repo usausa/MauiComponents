@@ -85,13 +85,11 @@ public static class ResolverConfigExtensions
         return config;
     }
 
-    // Communication
+    // WiFi
 
-    public static ResolverConfig AddCommunication(this ResolverConfig config)
+    public static ResolverConfig AddComponentsWiFi(this ResolverConfig config)
     {
-        config.BindSingleton(PhoneDialer.Default);
-        config.BindSingleton(Sms.Default);
-        config.BindSingleton(Email.Default);
+        config.BindSingleton<IWiFiManager, WiFiManager>();
         return config;
     }
 }

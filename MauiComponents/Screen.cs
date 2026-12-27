@@ -14,7 +14,7 @@ public sealed class ScreenStateEventArgs : EventArgs
     }
 }
 
-public interface IScreen
+public interface IScreen : IDisposable
 {
     event EventHandler<ScreenStateEventArgs>? ScreenStateChanged;
 

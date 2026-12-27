@@ -14,6 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Maui" Version="18.0.0" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
     <PackageReference Include="Microsoft.Maui.Essentials" Version="11.0.20" />
@@ -23,9 +24,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\MauiComponents\Dialog.cs;..\MauiComponents\Dialog.PromptFilter.ios.cs" LinkBase="Linked" />
     <Compile Include="..\MauiComponents\Logger.*.cs" Exclude="..\MauiComponents\*.android.cs;..\MauiComponents\*.ios.cs" LinkBase="Linked" />
     <Compile Include="..\MauiComponents\Location.cs;..\MauiComponents\Location.LocationService.cs" LinkBase="Linked" />
-    <Compile Include="..\MauiComponents.Controls\AvatarGroup.cs;..\MauiComponents.Controls\OverlapPanel.cs" LinkBase="Linked" />
+    <Compile Include="..\MauiComponents\Popup*.cs" Exclude="..\MauiComponents\*.android.cs" LinkBase="Linked" />
+    <Compile Include="..\MauiComponents\Speech.cs;..\MauiComponents\Speech.SpeechService.cs" LinkBase="Linked" />
+    <Compile Include="..\MauiComponents\WiFi.WiFiChannel.android.cs" LinkBase="Linked" />
+    <Compile Include="..\MauiComponents.Controls\AvatarGroup.cs;..\MauiComponents.Controls\BottomSheetView.cs;..\MauiComponents.Controls\ChipGroup.cs;..\MauiComponents.Controls\ItemsObserver.cs;..\MauiComponents.Controls\OverlapPanel.cs;..\MauiComponents.Controls\SegmentedView.cs;..\MauiComponents.Controls\TabStrip.cs;..\MauiComponents.Controls\TreeNode.cs;..\MauiComponents.Controls\TreeView.cs" LinkBase="Linked" />
   </ItemGroup>
 
 </Project>

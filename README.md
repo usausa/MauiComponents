@@ -14,9 +14,14 @@ Register the components you need in your MAUI app builder:
 
 ```csharp
 var builder = MauiApp.CreateBuilder();
+builder
+    .UseMauiApp<App>()
+    .UseMauiCommunityToolkit()
+    .UseMauiComponents();
+
 builder.Services.AddComponentsDialog();
 builder.Services.AddComponentsScreen();
-builder.Services.AddComponentsPopup();
+builder.Services.AddComponentsPopup(static config => config.AutoRegister(PopupRegistry.Popups()));
 builder.Services.AddComponentsLocation();
 builder.Services.AddComponentsSpeech();
 builder.Services.AddComponentsWiFi();
@@ -31,11 +36,12 @@ builder.Services.AddComponentsWiFi();
 ```csharp
 await dialog.InformationAsync("Message");
 var confirmed = await dialog.ConfirmAsync("Are you sure?");
-var input = await dialog.PromptAsync("Enter value");
-var selected = await dialog.SelectAsync("Choose", options);
+var input = await dialog.PromptAsync(message: "Enter value");
+var index = await dialog.SelectAsync(["Small", "Large"], title: "Choose");
+var user = await dialog.SelectAsync(users, static x => x.Name, title: "Choose");
 using (dialog.Loading("Loading...")) { ... }
-dialog.Toast("Saved!");
-dialog.Snackbar("Item deleted", "Undo", onAction: UndoAction);
+await dialog.ToastAsync("Saved!");
+dialog.Snackbar("Item deleted");
 ```
 
 ### Screen
@@ -51,6 +57,8 @@ var stream = await screen.TakeScreenshotAsync();
 screen.EnableDetectScreenState(true);
 screen.ScreenStateChanged += (_, e) => Console.WriteLine(e.ScreenOn);
 ```
+
+On iOS, `ScreenStateChanged` is raised when the app becomes active or enters the background, and `SetOrientation` requires iOS 16 or later and an orientation allowed by the app.
 
 `IDisplay` monitors display frame rate updates.
 
@@ -73,6 +81,30 @@ Requires `ACCESS_FINE_LOCATION` (SSID / BSSID and scan results) and `NEARBY_WIFI
 `IPopupNavigator` provides popup-based navigation with optional parameters and results.
 
 ```csharp
+// Popup view
+[Popup(PopupId.Information)]
+public sealed partial class InformationPopup : ContentView
+{
+}
+```
+
+```csharp
+// Generated list of the popup views
+public static partial class PopupRegistry
+{
+    [PopupSource]
+    public static partial IEnumerable<KeyValuePair<PopupId, Type>> Popups();
+}
+```
+
+```csharp
+// Registration
+builder.Services.AddComponentsPopup(static config => config.AutoRegister(PopupRegistry.Popups()));
+builder.Services.AddTransient<InformationPopup>();
+```
+
+```csharp
+// Open and close
 await popupNavigator.PopupAsync(PopupId.Information);
 var result = await popupNavigator.PopupAsync<TResult>(PopupId.Select);
 await popupNavigator.CloseAsync();

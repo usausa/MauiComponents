@@ -175,4 +175,70 @@ public sealed class LocationServiceTests
 
         Assert.Null(location);
     }
+
+    [Fact]
+    public async Task StartNotifiesFailureAndContinues()
+    {
+        var exception = new FeatureNotEnabledException("Location services are not enabled on device.");
+        var results = new Queue<Task<Location?>>([Task.FromException<Location?>(exception), Task.FromResult<Location?>(Tokyo)]);
+        var geolocation = new FakeGeolocation { Current = (_, _) => results.TryDequeue(out var result) ? result : Task.FromResult<Location?>(null) };
+        using var service = new LocationService(geolocation);
+        var failed = new List<Exception>();
+        var changed = new TaskCompletionSource<Location>(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.LocationFailed += (_, e) => failed.Add(e.Exception);
+        service.LocationChanged += (_, e) => changed.TrySetResult(e.Location);
+
+        service.Start(interval: 10);
+
+        Assert.Same(Tokyo, await changed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestToken));
+        Assert.Same(exception, Assert.Single(failed));
+    }
+
+    [Fact]
+    public async Task StartContinuesWhenHandlerThrows()
+    {
+        var count = 0;
+        var geolocation = new FakeGeolocation { Current = (_, _) => count++ == 0 ? Task.FromException<Location?>(new PermissionException("Denied")) : Task.FromResult<Location?>(Tokyo) };
+        using var service = new LocationService(geolocation);
+        var failed = 0;
+        var changed = 0;
+        var continued = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.LocationFailed += (_, _) =>
+        {
+            failed++;
+            throw new InvalidOperationException("Handler");
+        };
+        service.LocationChanged += (_, _) =>
+        {
+            changed++;
+            if (changed == 2)
+            {
+                continued.TrySetResult();
+            }
+
+            throw new InvalidOperationException("Handler");
+        };
+
+        service.Start(interval: 10);
+        await continued.Task.WaitAsync(TimeSpan.FromSeconds(10), TestToken);
+
+        Assert.Equal(1, failed);
+    }
+
+    [Fact]
+    public async Task StopPreventsFailureNotification()
+    {
+        var source = new TaskCompletionSource<Location?>();
+        var geolocation = new FakeGeolocation { Current = (_, _) => source.Task };
+        using var service = new LocationService(geolocation);
+        var failed = 0;
+        service.LocationFailed += (_, _) => failed++;
+
+        service.Start();
+        service.Stop();
+        source.SetException(new PermissionException("Denied"));
+        await Task.Yield();
+
+        Assert.Equal(0, failed);
+    }
 }

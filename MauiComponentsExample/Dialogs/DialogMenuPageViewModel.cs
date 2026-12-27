@@ -93,7 +93,7 @@ public sealed class DialogMenuPageViewModel : ExtendViewModelBase
         ToastCommand = MakeAsyncCommand(async () =>
         {
             count++;
-            await dialog.Toast($"Count={count}");
+            await dialog.ToastAsync($"Count={count}");
         });
     }
 }

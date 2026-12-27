@@ -1,5 +1,6 @@
 namespace MauiComponents.Generator.Tests;
 
+using System.Globalization;
 using System.Reflection;
 
 using Microsoft.CodeAnalysis;
@@ -183,5 +184,157 @@ public class RobustnessTests
 
         Assert.Contains("MC0005", problems);
         Assert.DoesNotContain("CS8785", problems);
+    }
+
+    [Theory]
+    [InlineData("[Popup(PopupId.Confirm)] public sealed class ConfirmPopup<T> { }")]
+    [InlineData("public static class Outer<T> { [Popup(PopupId.Confirm)] public sealed class ConfirmPopup { } }")]
+    public void Mc0006GenericPopupEmitsDiagnostic(string popup)
+    {
+        var source = GeneratorTestHelper.Attributes + Head + popup + """
+
+                public static partial class PopupRegistry
+                {
+                    [PopupSource]
+                    public static partial IEnumerable<KeyValuePair<PopupId, Type>> ListPopups();
+                }
+            }
+            """;
+
+        Assert.Equal(["MC0006"], GeneratorTestHelper.GetProblemIds(source));
+        Assert.Contains("typeof(global::Test.AlertPopup)", GeneratorTestHelper.GetAllGeneratedSource(source), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Mc0007DuplicatePopupIdEmitsDiagnostic()
+    {
+        var source = GeneratorTestHelper.Attributes + Head + """
+                [Popup(PopupId.Confirm)]
+                [Popup(PopupId.Alert)]
+                public sealed class ConfirmPopup
+                {
+                }
+
+                public static partial class PopupRegistry
+                {
+                    [PopupSource]
+                    public static partial IEnumerable<KeyValuePair<PopupId, Type>> ListPopups();
+                }
+            }
+            """;
+
+        var diagnostic = Assert.Single(GeneratorTestHelper.GetDiagnostics(source));
+
+        Assert.Equal("MC0007", diagnostic.Id);
+        Assert.Contains("id=[Test.PopupId.Alert], class=[Test.ConfirmPopup], other=[Test.AlertPopup]", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Equal("ConfirmPopup", GetLocationText(diagnostic));
+    }
+
+    [Fact]
+    public void Mc0008PopupIdTypeWithoutSourceEmitsDiagnostic()
+    {
+        var source = GeneratorTestHelper.Attributes + Head + """
+                [Popup(1)]
+                public sealed class ConfirmPopup
+                {
+                }
+
+                public static partial class PopupRegistry
+                {
+                    [PopupSource]
+                    public static partial IEnumerable<KeyValuePair<PopupId, Type>> ListPopups();
+                }
+            }
+            """;
+
+        var diagnostic = Assert.Single(GeneratorTestHelper.GetDiagnosticsAll(source));
+
+        Assert.Equal("MC0008", diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Contains("class=[Test.ConfirmPopup], type=[int]", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Equal("ConfirmPopup", GetLocationText(diagnostic));
+    }
+
+    private static string GetLocationText(Diagnostic diagnostic) =>
+        diagnostic.Location.SourceTree!.ToString().Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length);
+
+    [Theory]
+    [InlineData("[Popup(PopupId.Confirm)] public abstract class ConfirmPopup { }")]
+    [InlineData("[Popup(PopupId.Confirm)] [Popup(PopupId.Confirm)] public sealed class ConfirmPopup { }")]
+    [InlineData("[Popup(1)] public sealed class ConfirmPopup { } public static partial class IdRegistry { [PopupSource] public static partial IEnumerable<KeyValuePair<int, Type>> ListPopups(); }")]
+    public void ValidPopupEmitsNoDiagnostic(string popup)
+    {
+        var source = GeneratorTestHelper.Attributes + Head + popup + """
+
+                public static partial class PopupRegistry
+                {
+                    [PopupSource]
+                    public static partial IEnumerable<KeyValuePair<PopupId, Type>> ListPopups();
+                }
+            }
+            """;
+
+        Assert.Empty(GeneratorTestHelper.GetProblemIds(source));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("public static partial class IdRegistry { [PopupSource] public static partial IEnumerable<KeyValuePair<int, Type>> ListPopups(); }")]
+    public void PopupIdWithoutSourceIsNotCheckedForDuplicates(string registry)
+    {
+        var source = GeneratorTestHelper.Attributes + Head + registry + """
+
+                [Popup(PopupId.Alert)]
+                public sealed class ConfirmPopup
+                {
+                }
+            }
+            """;
+
+        Assert.DoesNotContain("MC0007", GeneratorTestHelper.GetProblemIds(source));
+        Assert.Equal(registry.Length > 0, GeneratorTestHelper.GetProblemIds(source).Contains("MC0008"));
+    }
+
+    [Fact]
+    public void InvalidSourceHidesPopupIdTypeDiagnostic()
+    {
+        var source = GeneratorTestHelper.Attributes + Head + """
+                public static partial class PopupRegistry
+                {
+                    [PopupSource]
+                    public static partial IEnumerable<KeyValuePair<int, Type>> ListIds();
+
+                    [PopupSource]
+                    public static partial IEnumerable<KeyValuePair<PopupId, Type>> ListPopups(int value);
+                }
+            }
+            """;
+
+        Assert.Equal(["MC0002"], GeneratorTestHelper.GetProblemIds(source));
+    }
+
+    [Fact]
+    public void UndefinedPopupIdEmitsNoDiagnostic()
+    {
+        var source = GeneratorTestHelper.Attributes + Head + """
+                [Popup(PopupId.Missing)]
+                public sealed class ConfirmPopup
+                {
+                }
+
+                [Popup(PopupId.Missing)]
+                public sealed class SelectPopup
+                {
+                }
+
+                public static partial class PopupRegistry
+                {
+                    [PopupSource]
+                    public static partial IEnumerable<KeyValuePair<PopupId, Type>> ListPopups();
+                }
+            }
+            """;
+
+        Assert.Equal(["CS0117"], GeneratorTestHelper.GetProblemIds(source).Distinct());
     }
 }

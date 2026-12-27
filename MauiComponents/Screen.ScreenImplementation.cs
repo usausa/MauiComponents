@@ -1,6 +1,6 @@
 namespace MauiComponents;
 
-public sealed partial class ScreenImplementation : IScreen, IDisposable
+public sealed partial class ScreenImplementation : IScreen
 {
     public event EventHandler<ScreenStateEventArgs>? ScreenStateChanged;
 

@@ -40,8 +40,6 @@ public sealed class BottomSheetView : Grid
 
     private readonly Border sheet;
 
-    private readonly Grid body;
-
     private readonly ContentView contentHost;
 
     private double panStart;
@@ -64,6 +62,8 @@ public sealed class BottomSheetView : Grid
 
     private bool attached;
 
+    private View? templateContent;
+
     //--------------------------------------------------------------------------------
     // Property
     //--------------------------------------------------------------------------------
@@ -85,13 +85,15 @@ public sealed class BottomSheetView : Grid
     public static readonly BindableProperty SheetTemplateProperty = BindableProperty.Create(
         nameof(SheetTemplate),
         typeof(DataTemplate),
-        typeof(BottomSheetView));
+        typeof(BottomSheetView),
+        propertyChanged: static (bindable, _, _) => ((BottomSheetView)bindable).OnSheetTemplateChanged());
 
     public static readonly BindableProperty HalfExpandedRatioProperty = BindableProperty.Create(
         nameof(HalfExpandedRatio),
         typeof(double),
         typeof(BottomSheetView),
-        0.5d);
+        0.5d,
+        propertyChanged: static (bindable, _, _) => ((BottomSheetView)bindable).UpdateSheetPosition());
 
     public static readonly BindableProperty ExpandedRatioProperty = BindableProperty.Create(
         nameof(ExpandedRatio),
@@ -125,7 +127,8 @@ public sealed class BottomSheetView : Grid
         nameof(BackdropOpacity),
         typeof(double),
         typeof(BottomSheetView),
-        0.4d);
+        0.4d,
+        propertyChanged: static (bindable, _, _) => ((BottomSheetView)bindable).UpdateSheetPosition());
 
     public static readonly BindableProperty DurationProperty = BindableProperty.Create(
         nameof(Duration),
@@ -197,6 +200,8 @@ public sealed class BottomSheetView : Grid
 
     private double HalfY => Math.Max(0, SheetHeight - (Height * HalfExpandedRatio));
 
+    private double RestY => expanded ? 0 : HalfY;
+
     //--------------------------------------------------------------------------------
     // Constructor
     //--------------------------------------------------------------------------------
@@ -221,7 +226,7 @@ public sealed class BottomSheetView : Grid
             Margin = new Thickness(0, GrabberTopMargin, 0, GrabberBottomMargin)
         };
         contentHost = new ContentView();
-        body = new Grid
+        var body = new Grid
         {
             RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Star) },
             BackgroundColor = Colors.Transparent
@@ -241,8 +246,40 @@ public sealed class BottomSheetView : Grid
             Padding = 0,
             Content = body
         };
+        sheet.SizeChanged += (_, _) =>
+        {
+            SheetHeight = sheet.Height;
+            UpdateSheetPosition();
+        };
 
         SizeChanged += (_, _) => UpdateSheetSize();
+    }
+
+    //--------------------------------------------------------------------------------
+    // Template
+    //--------------------------------------------------------------------------------
+
+    private void OnSheetTemplateChanged()
+    {
+        if (SheetContent != templateContent)
+        {
+            return;
+        }
+
+        SheetContent = null;
+        if (IsOpen)
+        {
+            PrepareSheetContent();
+        }
+    }
+
+    private void PrepareSheetContent()
+    {
+        if ((SheetContent is null) && (SheetTemplate is not null))
+        {
+            templateContent = (View)SheetTemplate.CreateContent();
+            SheetContent = templateContent;
+        }
     }
 
     //--------------------------------------------------------------------------------
@@ -263,17 +300,30 @@ public sealed class BottomSheetView : Grid
             sheet.TranslationY = SheetHeight;
             MoveTo(HalfY);
         }
-        else if (!sheet.AnimationIsRunning(AnimationName))
+        else
         {
-            sheet.TranslationY = IsOpen ? (expanded ? 0 : HalfY) : SheetHeight;
+            UpdateSheetPosition();
         }
+    }
+
+    private void UpdateSheetPosition()
+    {
+        if (!IsOpen || pendingOpen || panning || sheet.AnimationIsRunning(AnimationName))
+        {
+            return;
+        }
+
+        sheet.TranslationY = RestY;
+        backdrop.Opacity = CalculateBackdropOpacity(RestY);
     }
 
     private void MeasureSheet()
     {
-        SheetHeight = Math.Min(Height * ExpandedRatio, body.Measure(Width, double.PositiveInfinity).Height);
-        sheet.HeightRequest = SheetHeight;
+        sheet.MaximumHeightRequest = Height * ExpandedRatio;
+        SheetHeight = sheet.Measure(Width, Height).Height;
     }
+
+    private double CalculateBackdropOpacity(double y) => BackdropOpacity * (1 - (y / SheetHeight));
 
     private static RoundRectangle CreateShape(double radius) => new() { CornerRadius = new CornerRadius(radius, radius, 0, 0) };
 
@@ -285,10 +335,7 @@ public sealed class BottomSheetView : Grid
     {
         if (open)
         {
-            if ((SheetContent is null) && (SheetTemplate is not null))
-            {
-                SheetContent = (View)SheetTemplate.CreateContent();
-            }
+            PrepareSheetContent();
 
             if (!attached)
             {
@@ -351,15 +398,14 @@ public sealed class BottomSheetView : Grid
         sheet.AbortAnimation(AnimationName);
         var start = sheet.TranslationY;
         var startOpacity = backdrop.Opacity;
-        var endOpacity = BackdropOpacity * (1 - (y / SheetHeight));
         if (duration > 0)
         {
             sheet.Animate(
                 AnimationName,
                 v =>
                 {
-                    sheet.TranslationY = start + ((y - start) * v);
-                    backdrop.Opacity = startOpacity + ((endOpacity - startOpacity) * v);
+                    sheet.TranslationY = start + ((RestY - start) * v);
+                    backdrop.Opacity = startOpacity + ((CalculateBackdropOpacity(RestY) - startOpacity) * v);
                 },
                 AnimationRate,
                 duration,
@@ -368,7 +414,7 @@ public sealed class BottomSheetView : Grid
         else
         {
             sheet.TranslationY = y;
-            backdrop.Opacity = endOpacity;
+            backdrop.Opacity = CalculateBackdropOpacity(y);
         }
     }
 
@@ -418,7 +464,7 @@ public sealed class BottomSheetView : Grid
                 panTotal = e.TotalY;
                 var y = Math.Clamp(panStart + e.TotalY, 0, SheetHeight);
                 sheet.TranslationY = y;
-                backdrop.Opacity = BackdropOpacity * (1 - (y / SheetHeight));
+                backdrop.Opacity = CalculateBackdropOpacity(y);
                 break;
             case GestureStatus.Completed:
             case GestureStatus.Canceled:

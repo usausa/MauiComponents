@@ -14,7 +14,7 @@ using Application = Android.App.Application;
 #pragma warning disable CA1822
 public sealed partial class WiFiManager
 {
-    // API 30 未満の信号レベルの段階数 (0〜4)
+    // Signal levels below API 30
     private const int LegacySignalLevels = 5;
 
     private ConnectivityManager? connectivityManager;
@@ -22,7 +22,7 @@ public sealed partial class WiFiManager
     private AndroidWifiManager? wifiManager;
 
 #pragma warning disable CA2213
-    // Stop で解除・破棄する
+    // Released in Stop
     private NetworkCallback? callback;
 
     private WifiStateReceiver? receiver;
@@ -30,7 +30,7 @@ public sealed partial class WiFiManager
     private ScanResultsCallback? scanCallback;
 #pragma warning restore CA2213
 
-    // NetworkCallback は能力 (WifiInfo) とリンク情報 (アドレス) を別々に通知するため、直近の値を合成する
+    // Latest callback values
     private WifiInfo? wifiInfo;
 
     private LinkProperties? linkProperties;
@@ -42,7 +42,7 @@ public sealed partial class WiFiManager
     private AndroidWifiManager? ResolveWifiManager() =>
         wifiManager ??= (AndroidWifiManager?)Application.Context.GetSystemService(Context.WifiService);
 
-    // Android 9 以降はスキャン回数が制限される (前面アプリで 2 分に 4 回)。制限中は false
+    // Throttled on Android 9+
 #pragma warning disable CA1422
     public partial bool StartScan() => ResolveWifiManager()?.StartScan() ?? false;
 #pragma warning restore CA1422
@@ -70,12 +70,12 @@ public sealed partial class WiFiManager
             return;
         }
 
-        // SSID / BSSID を受け取るには位置情報の権限に加えて IncludeLocationInfo が必要 (Android 12 以降)
+        // SSID and BSSID (API 31+)
         callback = OperatingSystem.IsAndroidVersionAtLeast(31) ? new NetworkCallback(this, (int)NetworkCallbackFlags.IncludeLocationInfo) : new NetworkCallback(this);
         using var handler = new Handler(Looper.MainLooper!);
         connectivityManager.RegisterNetworkCallback(request, callback, handler);
 
-        // 無線のオン / オフは接続の有無と別に通知される。スキャン結果は API 30 未満ではブロードキャストで受ける
+        // Radio state, and scan results below API 30
         receiver = new WifiStateReceiver(this);
         using var filter = new IntentFilter(AndroidWifiManager.WifiStateChangedAction);
         if (!OperatingSystem.IsAndroidVersionAtLeast(30))
@@ -92,7 +92,7 @@ public sealed partial class WiFiManager
             Application.Context.RegisterReceiver(receiver, filter);
         }
 
-        // スキャン結果の更新通知 (API 30 以降。自アプリ以外が要求したスキャンも含む)。キャッシュ済みの結果は先に読む
+        // Scan results (API 30+)
         if (OperatingSystem.IsAndroidVersionAtLeast(30) && (ResolveWifiManager() is { } manager) && (Application.Context.MainExecutor is { } executor))
         {
             scanCallback = new ScanResultsCallback(this);
@@ -133,7 +133,7 @@ public sealed partial class WiFiManager
 
     private void OnCapabilitiesChanged(NetworkCapabilities capabilities)
     {
-        // API 29 未満は TransportInfo が無いため接続情報を直接読む
+        // No TransportInfo below API 29
 #pragma warning disable CA1422
         wifiInfo = OperatingSystem.IsAndroidVersionAtLeast(29) ? capabilities.TransportInfo as WifiInfo : ResolveWifiManager()?.ConnectionInfo;
 #pragma warning restore CA1422
@@ -187,7 +187,7 @@ public sealed partial class WiFiManager
             dns);
     }
 
-    // 権限が無い場合は空 (SecurityException)
+    // Empty without permission
     private List<WiFiAccessPoint> ReadScanResults()
     {
         var manager = ResolveWifiManager();
@@ -215,7 +215,7 @@ public sealed partial class WiFiManager
                     x.Level,
                     CalculateSignalLevel(x.Level),
                     x.Frequency,
-                    ToChannel(x.Frequency),
+                    WiFiChannel.FromFrequency(x.Frequency),
                     ToChannelWidth(x.ChannelWidth),
                     ToSecurity(x.Capabilities),
                     OperatingSystem.IsAndroidVersionAtLeast(30) ? ToStandard(x.WifiStandard) : string.Empty,
@@ -229,7 +229,7 @@ public sealed partial class WiFiManager
         }
     }
 
-    // API 30 以降は端末の段階数で、それ未満は 5 段階で計算する
+    // Signal level
 #pragma warning disable CA1422
     private int CalculateSignalLevel(int rssi) =>
         OperatingSystem.IsAndroidVersionAtLeast(30)
@@ -242,16 +242,7 @@ public sealed partial class WiFiManager
         OperatingSystem.IsAndroidVersionAtLeast(33) ? result.WifiSsid?.ToString().Trim('"') ?? string.Empty : result.Ssid ?? string.Empty;
 #pragma warning restore CA1422
 
-    private static int ToChannel(int frequency) => frequency switch
-    {
-        2484 => 14,
-        >= 2412 and <= 2472 => (frequency - 2407) / 5,
-        >= 5935 and <= 7115 => (frequency - 5950) / 5,
-        >= 5180 and <= 5885 => (frequency - 5000) / 5,
-        _ => 0
-    };
-
-    // ScanResult.CHANNEL_WIDTH_* の値 (320MHz は Android 13 以降)
+    // CHANNEL_WIDTH_*
     private static int ToChannelWidth(int width) => width switch
     {
         0 => 20,
@@ -263,7 +254,7 @@ public sealed partial class WiFiManager
         _ => 0
     };
 
-    // ScanResult.Capabilities の例: [WPA2-PSK-CCMP][RSN-PSK-CCMP][ESS]
+    // [WPA2-PSK-CCMP][RSN-PSK-CCMP][ESS]
     private static WiFiSecurity ToSecurity(string? capabilities)
     {
         if (String.IsNullOrEmpty(capabilities))
@@ -294,7 +285,7 @@ public sealed partial class WiFiManager
         return capabilities.Contains("WEP", StringComparison.Ordinal) ? WiFiSecurity.Wep : WiFiSecurity.Open;
     }
 
-    // ScanResult.WifiStandard* の値
+    // WIFI_STANDARD_*
     private static string ToStandard(int standard) => standard switch
     {
         1 => "802.11a/b/g",
@@ -306,7 +297,7 @@ public sealed partial class WiFiManager
         _ => string.Empty
     };
 
-    // 無線の状態変化と、API 30 未満のスキャン結果通知
+    // Radio state, and scan results below API 30
     private sealed class WifiStateReceiver(WiFiManager owner) : BroadcastReceiver
     {
         public override void OnReceive(Context? context, Intent? intent)
@@ -316,7 +307,7 @@ public sealed partial class WiFiManager
         }
     }
 
-    // SCAN_RESULTS_AVAILABLE ブロードキャストの後継 (API 30 以降)。誰かのスキャンが完了するたびに呼ばれる
+    // Scan results (API 30+)
     [SupportedOSPlatform("android30.0")]
     private sealed class ScanResultsCallback(WiFiManager owner) : AndroidWifiManager.ScanResultsCallback
     {
