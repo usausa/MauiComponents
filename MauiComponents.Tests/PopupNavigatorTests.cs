@@ -105,6 +105,55 @@ public sealed class PopupNavigatorTests
         Assert.Equal(1, closingCount);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DismissedWhileClosingKeepsPopupBelowOpen(bool withResult)
+    {
+        var gate = new TaskCompletionSource();
+        var below = navigator.PopupAsync<string?>(1);
+        factory.BindingContext = new ClosingContext(() => gate.Task);
+        var above = navigator.PopupAsync<string?>(2);
+
+        var close = withResult ? navigator.CloseAsync("above") : navigator.CloseAsync();
+        Dismiss();
+        Assert.Null(await above.ConfigureAwait(true));
+        gate.SetResult();
+        await close.ConfigureAwait(true);
+
+        Assert.Single(page.Navigation.ModalStack);
+        await navigator.CloseAsync("below");
+        Assert.Equal("below", await below.ConfigureAwait(true));
+    }
+
+    [Fact]
+    public async Task ClosedWhileDismissingKeepsPopupBelowOpen()
+    {
+        var closing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var gate = new TaskCompletionSource();
+        var closingCount = 0;
+        var below = navigator.PopupAsync<string?>(1);
+        factory.BindingContext = new ClosingContext(() =>
+        {
+            closingCount++;
+            closing.TrySetResult();
+            return gate.Task;
+        });
+        var above = navigator.PopupAsync<string?>(2);
+
+        Dismiss();
+        await closing.Task.ConfigureAwait(true);
+        var close = navigator.CloseAsync("above");
+        gate.SetResult();
+        await close.ConfigureAwait(true);
+        Assert.Null(await above.ConfigureAwait(true));
+
+        Assert.Equal(1, closingCount);
+        Assert.Single(page.Navigation.ModalStack);
+        await navigator.CloseAsync("below");
+        Assert.Equal("below", await below.ConfigureAwait(true));
+    }
+
     [Fact]
     public async Task ResultOfPopupWithoutResultIsNotCarriedOver()
     {

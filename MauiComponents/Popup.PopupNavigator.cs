@@ -151,6 +151,11 @@ public sealed partial class PopupNavigator : IPopupNavigator
             try
             {
                 await NotifyClosingAsync(popup.View).ConfigureAwait(true);
+                if (!popups.Contains(popup))
+                {
+                    return;
+                }
+
                 await Application.Current!.Windows[0].Page!.ClosePopupAsync().ConfigureAwait(true);
             }
             catch
@@ -169,6 +174,11 @@ public sealed partial class PopupNavigator : IPopupNavigator
             try
             {
                 await NotifyClosingAsync(popup.View).ConfigureAwait(true);
+                if (!popups.Contains(popup))
+                {
+                    return;
+                }
+
                 popup.Result = result;
                 await Application.Current!.Windows[0].Page!.ClosePopupAsync(result).ConfigureAwait(true);
             }
@@ -241,6 +251,7 @@ public sealed partial class PopupNavigator : IPopupNavigator
         var view = popup.View;
         if (!popup.IsClosing)
         {
+            popup.IsClosing = true;
             await NotifyClosingAsync(view).ConfigureAwait(true);
         }
 
