@@ -183,7 +183,7 @@ public class RobustnessTests
     }
 
     [Fact]
-    public void Mc0005CaseOnlyMethodNamesGenerateTheFirstOnly()
+    public void Mc0007CaseOnlyMethodNamesGenerateTheFirstOnly()
     {
         var source = GeneratorTestHelper.Attributes + Head + """
                 public static partial class PopupRegistry
@@ -199,14 +199,14 @@ public class RobustnessTests
 
         var problems = GeneratorTestHelper.GetProblemIds(source);
 
-        Assert.Contains("MC0005", problems);
+        Assert.Contains("MC0007", problems);
         Assert.DoesNotContain("CS8785", problems);
     }
 
     [Theory]
     [InlineData("[Popup(PopupId.Confirm)] public sealed class ConfirmPopup<T> { }")]
     [InlineData("public static class Outer<T> { [Popup(PopupId.Confirm)] public sealed class ConfirmPopup { } }")]
-    public void Mc0006GenericPopupEmitsDiagnostic(string popup)
+    public void Mc0005GenericPopupEmitsDiagnostic(string popup)
     {
         var source = GeneratorTestHelper.Attributes + Head + popup + """
 
@@ -218,12 +218,12 @@ public class RobustnessTests
             }
             """;
 
-        Assert.Equal(["MC0006"], GeneratorTestHelper.GetProblemIds(source));
+        Assert.Equal(["MC0005"], GeneratorTestHelper.GetProblemIds(source));
         Assert.Contains("typeof(global::Test.AlertPopup)", GeneratorTestHelper.GetAllGeneratedSource(source), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Mc0007DuplicatePopupIdEmitsDiagnostic()
+    public void Mc0006DuplicatePopupIdEmitsDiagnostic()
     {
         var source = GeneratorTestHelper.Attributes + Head + """
                 [Popup(PopupId.Confirm)]
@@ -242,7 +242,7 @@ public class RobustnessTests
 
         var diagnostic = Assert.Single(GeneratorTestHelper.GetDiagnostics(source));
 
-        Assert.Equal("MC0007", diagnostic.Id);
+        Assert.Equal("MC0006", diagnostic.Id);
         Assert.Contains("id=[Test.PopupId.Alert], class=[Test.ConfirmPopup], other=[Test.AlertPopup]", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
         Assert.Equal("ConfirmPopup", GetLocationText(diagnostic));
     }
@@ -308,7 +308,7 @@ public class RobustnessTests
             }
             """;
 
-        Assert.DoesNotContain("MC0007", GeneratorTestHelper.GetProblemIds(source));
+        Assert.DoesNotContain("MC0006", GeneratorTestHelper.GetProblemIds(source));
         Assert.Equal(registry.Length > 0, GeneratorTestHelper.GetProblemIds(source).Contains("MC0008"));
     }
 

@@ -42,17 +42,8 @@ internal static class Diagnostics
         isEnabledByDefault: true,
         customTags: DiagnosticTags.NotSuppressible);
 
-    public static DiagnosticDescriptor HintNameCollision { get; } = new(
-        id: "MC0005",
-        title: "Name differs only in case",
-        messageFormat: "[PopupSource] method or type name differs only in case from another one, and its source is not generated. method=[{0}], other=[{1}]",
-        category: "Usage",
-        defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true,
-        customTags: DiagnosticTags.NotSuppressible);
-
     public static DiagnosticDescriptor GenericPopupClass { get; } = new(
-        id: "MC0006",
+        id: "MC0005",
         title: "Popup class is generic",
         messageFormat: "[Popup] class must not be generic or nested in a generic type, and is not registered. class=[{0}]",
         category: "Usage",
@@ -61,9 +52,18 @@ internal static class Diagnostics
         customTags: DiagnosticTags.NotSuppressible);
 
     public static DiagnosticDescriptor DuplicatePopupId { get; } = new(
-        id: "MC0007",
+        id: "MC0006",
         title: "Popup id is duplicated",
         messageFormat: "[Popup] id is already used by another class. id=[{0}], class=[{1}], other=[{2}]",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        customTags: DiagnosticTags.NotSuppressible);
+
+    public static DiagnosticDescriptor HintNameCollision { get; } = new(
+        id: "MC0007",
+        title: "Name differs only in case",
+        messageFormat: "[PopupSource] method or type name differs only in case from another one, and its source is not generated. method=[{0}], other=[{1}]",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
