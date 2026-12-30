@@ -72,6 +72,22 @@ public class RobustnessTests
         Assert.Empty(GeneratorTestHelper.GetProblemIds(source));
     }
 
+    [Theory]
+    [InlineData("public static class Outer { public static partial class PopupRegistry {", "} }")]
+    [InlineData("file static partial class PopupRegistry {", "}")]
+    [InlineData("file static partial class Outer { public static partial class PopupRegistry {", "} }")]
+    public void Mc0001TypeThatCannotBeExtendedEmitsDiagnostic(string open, string close)
+    {
+        var source = GeneratorTestHelper.Attributes + Head + open + """
+
+                    [PopupSource]
+                    public static partial IEnumerable<KeyValuePair<PopupId, Type>> ListPopups();
+
+            """ + close + "}";
+
+        Assert.Equal(["CS8795", "MC0001"], GeneratorTestHelper.GetProblemIds(source).Order());
+    }
+
     [Fact]
     public void ErrorGeneratesThrowingImplementation()
     {
@@ -104,6 +120,7 @@ public class RobustnessTests
     [Theory]
     [InlineData("public static class Outer { [Popup(PopupId.Confirm)] private sealed class ConfirmPopup { } }")]
     [InlineData("[Popup(PopupId.Confirm)] file sealed class ConfirmPopup { }")]
+    [InlineData("file static class Outer { [Popup(PopupId.Confirm)] public sealed class ConfirmPopup { } }")]
     public void Mc0004PopupThatCannotBeReferredToEmitsDiagnostic(string popup)
     {
         var source = GeneratorTestHelper.Attributes + Head + popup + """
@@ -336,5 +353,24 @@ public class RobustnessTests
             """;
 
         Assert.Equal(["CS0117"], GeneratorTestHelper.GetProblemIds(source).Distinct());
+    }
+
+    // ------------------------------------------------------------
+    // Output
+    // ------------------------------------------------------------
+
+    [Fact]
+    public void UserCodeCompilesWithoutImplementationOutput()
+    {
+        var source = GeneratorTestHelper.Attributes + Head + """
+                public static partial class PopupRegistry
+                {
+                    [PopupSource]
+                    public static partial IEnumerable<KeyValuePair<PopupId, Type>> ListPopups();
+                }
+            }
+            """;
+
+        Assert.Empty(GeneratorTestHelper.GetProblemIdsWithoutImplementationOutput(source));
     }
 }

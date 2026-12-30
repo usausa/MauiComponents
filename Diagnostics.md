@@ -2,7 +2,7 @@
 
 | ID | Severity | Description | How to fix |
 |---|---|---|---|
-| MC0001 | ❌ Error | `[PopupSource]` method is not `static partial`, or has an implementation written | Declare the method as `static partial` without an implementation |
+| MC0001 | ❌ Error | `[PopupSource]` method is not `static partial`, has an implementation written, or is in a type that is not `partial` or is file-local (`file`) | Declare the method as `static partial` without an implementation, and its containing types as `partial` and not `file` |
 | MC0002 | ❌ Error | `[PopupSource]` method has parameters | Remove the parameters from the method |
 | MC0003 | ❌ Error | `[PopupSource]` method does not return `IEnumerable<KeyValuePair<TId, Type>>` | Change the return type to `IEnumerable<KeyValuePair<TId, Type>>` |
 | MC0004 | ❌ Error | `[Popup]` class is file-local or nested in a `private` / `protected` type, so the generated registration cannot refer to it; it is not registered | Make the class visible in the assembly |

@@ -34,9 +34,6 @@ public sealed class PopupGenerator : IIncrementalGenerator
                 static (context, _) => GetSourceModel(context))
             .Where(static x => x is not null)
             .Collect();
-        var sourceTreeProvider = context.ForAttributeWithMetadataNameSyntaxTrees(
-            PopupSourceAttributeName,
-            static (node, _) => IsSourceTargetSyntax(node));
 
         var popupProvider = context.SyntaxProvider
             .ForAttributeWithMetadataName(
@@ -44,22 +41,17 @@ public sealed class PopupGenerator : IIncrementalGenerator
                 static (node, _) => IsPopupIdTargetSyntax(node),
                 static (context, _) => GetPopupIdTarget(context))
             .Where(static x => x is not null);
-        var popupTreeProvider = context.ForAttributeWithMetadataNameSyntaxTrees(
-            PopupAttributeName,
-            static (node, _) => IsPopupIdTargetSyntax(node));
 
-        context.RegisterSourceOutput(
-            sourceProvider.Combine(sourceTreeProvider),
-            static (context, pair) => context.ReportDiagnostics(pair.Left.SelectError().Concat(FindHintNameCollisions(pair.Left).Values).Distinct(), pair.Right));
-        context.RegisterSourceOutput(
-            popupProvider.Collect().Combine(sourceProvider).Combine(popupTreeProvider),
-            static (context, pair) => context.ReportDiagnostics(pair.Left.Left.SelectError().Concat(FindPopupIdProblems(pair.Left.Left, pair.Left.Right)).Distinct(), pair.Right));
+        context.ReportDiagnostics(sourceProvider.SelectMany(static (results, _) => SelectDiagnostics(results)));
+        context.ReportDiagnostics(popupProvider.Collect()
+            .Combine(sourceProvider)
+            .SelectMany(static (pair, _) => pair.Left.SelectDiagnostics().Concat(FindPopupIdProblems(pair.Left, pair.Right)).Distinct()));
 
         var models = sourceProvider
             .Combine(popupProvider.SelectMany(static (x, _) => x.Value.Popups).Collect())
             .SelectMany(static (pair, token) => JoinSourcesWithPopups(pair.Left, pair.Right, token));
 
-        context.RegisterImplementationSourceOutput(models, static (context, model) => Execute(context, model));
+        context.RegisterSourceOutput(models, static (context, model) => Execute(context, model));
     }
 
     // ------------------------------------------------------------
@@ -75,7 +67,7 @@ public sealed class PopupGenerator : IIncrementalGenerator
         var methodSymbol = (IMethodSymbol)context.TargetSymbol;
 
         // Validate method style
-        if (!methodSymbol.IsStatic || !methodSymbol.IsPartialDefinition || (methodSymbol.PartialImplementationPart is not null))
+        if (!methodSymbol.IsStatic || !methodSymbol.IsPartialDefinition || (methodSymbol.PartialImplementationPart is not null) || !context.CanAddPartialDeclaration())
         {
             return Results.Error<SourceModel>(new DiagnosticInfo(Diagnostics.InvalidMethodDefinition, syntax.Identifier.GetLocation(), methodSymbol.Name));
         }
@@ -129,6 +121,7 @@ public sealed class PopupGenerator : IIncrementalGenerator
 
     private static Result<PopupIdTarget> GetPopupIdTarget(GeneratorAttributeSyntaxContext context)
     {
+        var compilation = context.SemanticModel.Compilation;
         var type = (INamedTypeSymbol)context.TargetSymbol;
         var location = LocationInfo.CreateFrom(((ClassDeclarationSyntax)context.TargetNode).Identifier.GetLocation());
 
@@ -137,7 +130,7 @@ public sealed class PopupGenerator : IIncrementalGenerator
                 new PopupIdTarget(EquatableArray<PopupIdModel>.Empty, location),
                 new EquatableArray<DiagnosticInfo>([new DiagnosticInfo(descriptor, location, type.ToDisplayString())]));
 
-        if (!IsReferable(type))
+        if (!type.CanBeNamedWithin(compilation.Assembly, compilation))
         {
             return Invalid(Diagnostics.InvalidPopupClass);
         }
@@ -161,42 +154,11 @@ public sealed class PopupGenerator : IIncrementalGenerator
         return Results.Success(new PopupIdTarget(new EquatableArray<PopupIdModel>(popups.ToArray()), location));
     }
 
-    private static bool IsReferable(INamedTypeSymbol type)
-    {
-        if (type.IsFileLocal)
-        {
-            return false;
-        }
-
-        for (var current = type; current is not null; current = current.ContainingType)
-        {
-            if (current.DeclaredAccessibility is Accessibility.Private or Accessibility.Protected or Accessibility.ProtectedAndInternal)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static Dictionary<string, DiagnosticInfo> FindHintNameCollisions(ImmutableArray<Result<SourceModel>> sources)
-    {
-        var collisions = new Dictionary<string, DiagnosticInfo>(StringComparer.Ordinal);
-        var firsts = new Dictionary<string, SourceModel>(StringComparer.OrdinalIgnoreCase);
-        foreach (var source in sources.SelectValue().OrderBy(static x => x.HintName, StringComparer.Ordinal))
-        {
-            if (!firsts.TryGetValue(source.HintName, out var first))
-            {
-                firsts.Add(source.HintName, source);
-            }
-            else if ((first.HintName != source.HintName) && !collisions.ContainsKey(source.HintName))
-            {
-                collisions.Add(source.HintName, new DiagnosticInfo(Diagnostics.HintNameCollision, (Location?)null, source.MethodName, first.MethodName));
-            }
-        }
-
-        return collisions;
-    }
+    private static IEnumerable<DiagnosticInfo> SelectDiagnostics(ImmutableArray<Result<SourceModel>> sources) =>
+        sources.SelectDiagnostics()
+            .Concat(HintNameBuilder.FindCollisions(sources.SelectValue(), static x => x.HintName).Values
+                .Select(static x => new DiagnosticInfo(Diagnostics.HintNameCollision, null, x.Item.MethodName, x.Other.MethodName)))
+            .Distinct();
 
     private static List<DiagnosticInfo> FindPopupIdProblems(
         ImmutableArray<Result<PopupIdTarget>> popupResults,
@@ -209,7 +171,7 @@ public sealed class PopupGenerator : IIncrementalGenerator
             return problems;
         }
 
-        var hasSourceError = sourceResults.SelectError().Any();
+        var hasSourceError = sourceResults.SelectDiagnostics().Any();
         var firsts = new Dictionary<(string Type, string Id), string>();
         foreach (var target in popupResults.SelectValue())
         {
@@ -253,7 +215,7 @@ public sealed class PopupGenerator : IIncrementalGenerator
 
         token.ThrowIfCancellationRequested();
 
-        var collisions = FindHintNameCollisions(sourceResults);
+        var collisions = HintNameBuilder.FindCollisions(sourceResults.SelectValue(), static x => x.HintName);
         var emitted = new HashSet<string>(StringComparer.Ordinal);
         var builder = ImmutableArray.CreateBuilder<PopupSourceModel>();
         foreach (var source in sourceResults.SelectValue())
@@ -278,7 +240,7 @@ public sealed class PopupGenerator : IIncrementalGenerator
     {
         context.CancellationToken.ThrowIfCancellationRequested();
 
-        var builder = new SourceBuilder();
+        using var builder = new SourceBuilder();
         BuildSource(builder, model.Source, model.Popups);
 
         context.AddSource(model.Source.HintName, builder);

@@ -4,7 +4,6 @@
     <TargetFrameworks>net11.0-android;net11.0-ios</TargetFrameworks>
     <IsAotCompatible>true</IsAotCompatible>
     <TrimMode>full</TrimMode>
-    <NoWarn>$(NoWarn);NU5118;NU5129</NoWarn>
 
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
     <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">27.0</SupportedOSPlatformVersion>
@@ -12,15 +11,20 @@
 
   <PropertyGroup>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
-    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackBuildOutputs</TargetsForTfmSpecificContentInPackage>
+    <BeforePack>$(BeforePack);PackGenerator</BeforePack>
   </PropertyGroup>
 
-  <Target Name="PackBuildOutputs" DependsOnTargets="SatelliteDllsProjectOutputGroup;DebugSymbolsProjectOutputGroup">
+  <ItemGroup>
+    <None Include="..\MauiComponents.props" Pack="true" PackagePath="build\Components.Maui.props" Visible="false" />
+    <None Include="..\MauiComponents.targets" Pack="true" PackagePath="build\Components.Maui.targets" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="PackGenerator">
+    <MSBuild Projects="..\MauiComponents.Generator\MauiComponents.Generator.csproj" Targets="GetTargetPath" RemoveProperties="TargetFramework;RuntimeIdentifier">
+      <Output TaskParameter="TargetOutputs" ItemName="GeneratorAssembly" />
+    </MSBuild>
     <ItemGroup>
-      <TfmSpecificPackageFile Include="..\MauiComponents.Generator\bin\$(Configuration)\netstandard2.0\MauiComponents.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-      <TfmSpecificPackageFile Include="$(PKGSourceGenerateHelper)\lib\netstandard2.0\SourceGenerateHelper.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-      <TfmSpecificPackageFile Include="..\MauiComponents.props" Pack="true" PackagePath="build\Components.Maui.props" Visible="false" />
-      <TfmSpecificPackageFile Include="..\MauiComponents.targets" Pack="true" PackagePath="build\Components.Maui.targets" Visible="false" />
+      <None Include="@(GeneratorAssembly)" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
     </ItemGroup>
   </Target>
 
@@ -57,7 +61,6 @@
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Maui" Version="18.0.0" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
-    <PackageReference Include="SourceGenerateHelper" Version="2.0.0" GeneratePathProperty="true" PrivateAssets="all" />
     <PackageReference Include="Usa.Smart.Core" Version="3.5.0" />
   </ItemGroup>
 

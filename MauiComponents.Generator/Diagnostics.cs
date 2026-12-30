@@ -9,7 +9,7 @@ internal static class Diagnostics
     public static DiagnosticDescriptor InvalidMethodDefinition { get; } = new(
         id: "MC0001",
         title: "Invalid method definition",
-        messageFormat: "[PopupSource] method must be static partial without an implementation. method=[{0}]",
+        messageFormat: "[PopupSource] method must be static partial without an implementation, in types that are all partial and not file-local. method=[{0}]",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
