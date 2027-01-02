@@ -10,14 +10,13 @@ public sealed partial class ScreenImplementation
     private NSObject? screenOnObserver;
     private NSObject? screenOffObserver;
 
-    private FullscreenWrapperViewController? fullscreenWrapper;
+    private UIWindow? fullscreenWindow;
 #pragma warning restore CA2213
 
     private partial void PlatformDispose()
     {
         EnableDetectScreenState(false);
-        fullscreenWrapper?.Dispose();
-        fullscreenWrapper = null;
+        SetFullscreen(false);
     }
 
     // ------------------------------------------------------------
@@ -26,32 +25,33 @@ public sealed partial class ScreenImplementation
 
     public partial void SetFullscreen(bool value)
     {
-        var window = GetKeyWindow();
-        if (window is null)
-        {
-            return;
-        }
-
         if (value)
         {
-            if (fullscreenWrapper is not null)
+            if ((fullscreenWindow is not null) || (GetKeyWindow() is not { WindowScene: { } scene } window))
             {
                 return;
             }
 
-            var original = window.RootViewController!;
-            fullscreenWrapper = new FullscreenWrapperViewController(original);
-            window.RootViewController = fullscreenWrapper;
+            fullscreenWindow = new UIWindow(scene)
+            {
+                BackgroundColor = UIColor.Clear,
+                RootViewController = new FullscreenViewController(window),
+                UserInteractionEnabled = false,
+                WindowLevel = window.WindowLevel + 1,
+                Hidden = false
+            };
         }
         else
         {
-            if (fullscreenWrapper is null)
+            if (fullscreenWindow is null)
             {
                 return;
             }
 
-            window.RootViewController = fullscreenWrapper.WrappedViewController;
-            fullscreenWrapper = null;
+            fullscreenWindow.Hidden = true;
+            fullscreenWindow.WindowScene = null;
+            fullscreenWindow.Dispose();
+            fullscreenWindow = null;
         }
     }
 
@@ -159,28 +159,20 @@ public sealed partial class ScreenImplementation
             .SelectMany(s => s.Windows)
             .FirstOrDefault(w => w.IsKeyWindow);
 
-    private sealed class FullscreenWrapperViewController : UIViewController
+    private sealed class FullscreenViewController : UIViewController
     {
-        public UIViewController WrappedViewController { get; }
+        private readonly UIWindow window;
 
-        public FullscreenWrapperViewController(UIViewController wrapped)
+        public FullscreenViewController(UIWindow window)
         {
-            WrappedViewController = wrapped;
+            this.window = window;
         }
 
         public override bool PrefersStatusBarHidden() => true;
 
         public override bool PrefersHomeIndicatorAutoHidden => true;
 
-        public override void ViewDidLoad()
-        {
-            base.ViewDidLoad();
-            AddChildViewController(WrappedViewController);
-            View!.AddSubview(WrappedViewController.View!);
-            WrappedViewController.View!.Frame = View.Bounds;
-            WrappedViewController.View.AutoresizingMask =
-                UIViewAutoresizing.FlexibleWidth | UIViewAutoresizing.FlexibleHeight;
-            WrappedViewController.DidMoveToParentViewController(this);
-        }
+        public override UIInterfaceOrientationMask GetSupportedInterfaceOrientations() =>
+            window.RootViewController?.GetSupportedInterfaceOrientations() ?? base.GetSupportedInterfaceOrientations();
     }
 }

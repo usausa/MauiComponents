@@ -29,7 +29,7 @@ public sealed partial class DisplayImplementation
 
             lastTimestamp = timestamp;
         });
-        displayLink.AddToRunLoop(NSRunLoop.Main, NSRunLoopMode.Default);
+        displayLink.AddToRunLoop(NSRunLoop.Main, NSRunLoopMode.Common);
     }
 
     public partial void StopMonitor()

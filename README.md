@@ -58,7 +58,7 @@ screen.EnableDetectScreenState(true);
 screen.ScreenStateChanged += (_, e) => Console.WriteLine(e.ScreenOn);
 ```
 
-On iOS, `ScreenStateChanged` is raised when the app becomes active or enters the background, and `SetOrientation` requires iOS 16 or later and an orientation allowed by the app.
+On iOS, `ScreenStateChanged` is raised when the app becomes active or enters the background, and `SetOrientation` requires iOS 16 or later and an orientation allowed by the app. On iPad, `SetOrientation` also requires `UIRequiresFullScreen` in `Info.plist`.
 
 `IDisplay` monitors display frame rate updates.
 

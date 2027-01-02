@@ -5,6 +5,7 @@
              xmlns:local="clr-namespace:MauiComponentsExample"
              xmlns:controls="clr-namespace:MauiComponentsExample.Controls"
              xmlns:dialogs="clr-namespace:MauiComponentsExample.Dialogs"
+             xmlns:screens="clr-namespace:MauiComponentsExample.Screens"
              x:Class="MauiComponentsExample.MainPage"
              x:DataType="{x:Type local:MainPageViewModel}"
              s:BindingContextResolver.Type="{x:Type local:MainPageViewModel}"
@@ -21,6 +22,12 @@
             <Button Command="{Binding NavigateCommand}"
                     CommandParameter="{x:Type controls:ControlMenuPage}"
                     Text="Controls" />
+            <Button Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Type screens:ScreenPage}"
+                    Text="Screen" />
+            <Button Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Type screens:DisplayPage}"
+                    Text="Display" />
 
         </VerticalStackLayout>
     </ScrollView>

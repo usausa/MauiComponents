@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:devices="clr-namespace:Microsoft.Maui.Devices;assembly=Microsoft.Maui.Essentials"
+             xmlns:s="http://smart/maui"
+             xmlns:local="clr-namespace:MauiComponentsExample.Screens"
+             x:Class="MauiComponentsExample.Screens.ScreenPage"
+             x:DataType="{x:Type local:ScreenPageViewModel}"
+             s:BindingContextResolver.Type="{x:Type local:ScreenPageViewModel}"
+             Title="Screen">
+
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource SampleStack}">
+
+            <Label Style="{StaticResource SectionLabel}"
+                   Text="{Binding Orientation, StringFormat='Orientation {0}'}" />
+
+            <Grid Style="{StaticResource ButtonGrid}"
+                  ColumnDefinitions="*,*,*">
+                <Button Grid.Column="0"
+                        Command="{Binding OrientationCommand}"
+                        CommandParameter="{x:Static devices:DisplayOrientation.Portrait}"
+                        Text="Portrait" />
+                <Button Grid.Column="1"
+                        Command="{Binding OrientationCommand}"
+                        CommandParameter="{x:Static devices:DisplayOrientation.Landscape}"
+                        Text="Landscape" />
+                <Button Grid.Column="2"
+                        Command="{Binding OrientationCommand}"
+                        CommandParameter="{x:Static devices:DisplayOrientation.Unknown}"
+                        Text="Auto" />
+            </Grid>
+
+            <Grid Style="{StaticResource OptionGrid}"
+                  ColumnDefinitions="*,Auto">
+                <Label Grid.Column="0"
+                       Style="{StaticResource OptionLabel}"
+                       Text="Fullscreen" />
+                <Switch Grid.Column="1"
+                        IsToggled="{Binding IsFullscreen}" />
+            </Grid>
+
+            <Grid Style="{StaticResource OptionGrid}"
+                  ColumnDefinitions="*,Auto">
+                <Label Grid.Column="0"
+                       Style="{StaticResource OptionLabel}"
+                       Text="KeepScreenOn" />
+                <Switch Grid.Column="1"
+                        IsToggled="{Binding IsKeepScreenOn}" />
+            </Grid>
+
+            <Grid Style="{StaticResource OptionGrid}"
+                  ColumnDefinitions="*,Auto">
+                <Label Grid.Column="0"
+                       Style="{StaticResource OptionLabel}"
+                       Text="DetectScreenState" />
+                <Switch Grid.Column="1"
+                        IsToggled="{Binding IsDetectScreenState}" />
+            </Grid>
+
+            <Label Style="{StaticResource OptionLabel}"
+                   Text="{Binding ScreenState}" />
+
+            <VerticalStackLayout Style="{StaticResource OptionStack}">
+                <Label Style="{StaticResource OptionLabel}"
+                       Text="{Binding Brightness, StringFormat='Brightness {0:F2}'}" />
+                <Slider Value="{Binding Brightness}"
+                        Minimum="0" Maximum="1" />
+            </VerticalStackLayout>
+
+            <Button Command="{Binding ScreenshotCommand}"
+                    Text="Screenshot" />
+
+            <Border Style="{StaticResource SampleBorder}">
+                <Image HeightRequest="300"
+                       Source="{Binding ScreenshotImage}" />
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

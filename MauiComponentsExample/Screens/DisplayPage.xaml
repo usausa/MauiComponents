@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:s="http://smart/maui"
+             xmlns:local="clr-namespace:MauiComponentsExample.Screens"
+             x:Class="MauiComponentsExample.Screens.DisplayPage"
+             x:DataType="{x:Type local:DisplayPageViewModel}"
+             s:BindingContextResolver.Type="{x:Type local:DisplayPageViewModel}"
+             Title="Display">
+
+    <Grid RowDefinitions="Auto,*">
+        <VerticalStackLayout Grid.Row="0"
+                             Style="{StaticResource SampleStack}">
+
+            <Grid Style="{StaticResource OptionGrid}"
+                  ColumnDefinitions="*,Auto">
+                <Label Grid.Column="0"
+                       Style="{StaticResource OptionLabel}"
+                       Text="Monitor" />
+                <Switch Grid.Column="1"
+                        IsToggled="{Binding IsMonitoring}" />
+            </Grid>
+
+            <Label Style="{StaticResource SectionLabel}"
+                   Text="{Binding FramesPerSecond, StringFormat='{0:F1} fps'}" />
+            <Label Style="{StaticResource OptionLabel}"
+                   Text="{Binding MaxFrameTime, StringFormat='Max {0:F1} ms'}" />
+
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="1"
+                        ItemsSource="{Binding Items}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="{x:Type x:String}">
+                    <Label Padding="24,12"
+                           Text="{Binding .}" />
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+
+</ContentPage>
