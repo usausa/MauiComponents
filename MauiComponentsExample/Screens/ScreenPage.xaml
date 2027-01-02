@@ -68,6 +68,9 @@
                         Minimum="0" Maximum="1" />
             </VerticalStackLayout>
 
+            <Button Command="{Binding ResetBrightnessCommand}"
+                    Text="Reset brightness" />
+
             <Button Command="{Binding ScreenshotCommand}"
                     Text="Screenshot" />
 

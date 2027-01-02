@@ -59,6 +59,7 @@ var undo = await dialog.SnackbarAsync("Item deleted", "Undo");
 screen.SetOrientation(DisplayOrientation.Landscape);
 screen.SetFullscreen(true);
 screen.SetScreenBrightness(0.8f);
+screen.SetScreenBrightness(-1); // Restore
 screen.KeepScreenOn(true);
 var stream = await screen.TakeScreenshotAsync();
 screen.EnableDetectScreenState(true);
@@ -66,6 +67,8 @@ screen.ScreenStateChanged += (_, e) => Console.WriteLine(e.ScreenOn);
 ```
 
 On iOS, `ScreenStateChanged` is raised when the app becomes active or enters the background, and `SetOrientation` requires iOS 16 or later and an orientation allowed by the app. On iPad, `SetOrientation` also requires `UIRequiresFullScreen` in `Info.plist`.
+
+On iOS, the brightness set by `SetScreenBrightness` is applied only while the app is active, and is discarded when the user changes the brightness.
 
 `IDisplay` monitors display frame rate updates.
 

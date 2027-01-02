@@ -40,6 +40,8 @@ public sealed partial class ScreenPageViewModel : ExtendViewModelBase
 
     public ICommand OrientationCommand { get; }
 
+    public ICommand ResetBrightnessCommand { get; }
+
     public ICommand ScreenshotCommand { get; }
 
     public ScreenPageViewModel(IScreen screen, IDeviceDisplay deviceDisplay)
@@ -50,6 +52,7 @@ public sealed partial class ScreenPageViewModel : ExtendViewModelBase
         Brightness = defaultBrightness;
 
         OrientationCommand = MakeDelegateCommand<DisplayOrientation>(screen.SetOrientation);
+        ResetBrightnessCommand = MakeDelegateCommand(ResetBrightness);
         ScreenshotCommand = MakeAsyncCommand(async () =>
         {
             await using var stream = await screen.TakeScreenshotAsync();
@@ -79,7 +82,13 @@ public sealed partial class ScreenPageViewModel : ExtendViewModelBase
         IsFullscreen = false;
         IsKeepScreenOn = false;
         IsDetectScreenState = false;
+        ResetBrightness();
+    }
+
+    private void ResetBrightness()
+    {
         Brightness = defaultBrightness;
+        screen.SetScreenBrightness(-1);
     }
 
     private void OnMainDisplayInfoChanged(object? sender, DisplayInfoChangedEventArgs e) =>
