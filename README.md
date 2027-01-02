@@ -44,6 +44,13 @@ await dialog.ToastAsync("Saved!");
 dialog.Snackbar("Item deleted");
 ```
 
+```csharp
+// iOS only
+var date = await dialog.SelectDateAsync(title: "Date");
+var time = await dialog.SelectTimeAsync(title: "Time");
+var undo = await dialog.SnackbarAsync("Item deleted", "Undo");
+```
+
 ### Screen
 
 `IScreen` provides screen management.

@@ -65,7 +65,7 @@ public sealed partial class WiFiManager
         }
         catch (NSErrorException e)
         {
-            return (NEHotspotConfigurationError)(long)e.Error.Code switch
+            return (NEHotspotConfigurationError)e.Error.Code switch
             {
                 NEHotspotConfigurationError.AlreadyAssociated => WiFiConnectResult.Connected,
                 NEHotspotConfigurationError.UserDenied => WiFiConnectResult.Canceled,
@@ -76,7 +76,7 @@ public sealed partial class WiFiManager
         for (var i = 0; i < ConnectRetryCount; i++)
         {
             var network = await NEHotspotNetwork.FetchCurrentAsync().WaitAsync(token).ConfigureAwait(true);
-            if (network?.Ssid == ssid)
+            if (IsConnected(network))
             {
                 return WiFiConnectResult.Connected;
             }
@@ -85,13 +85,19 @@ public sealed partial class WiFiManager
         }
 
         return WiFiConnectResult.Failed;
+
+        bool IsConnected(NEHotspotNetwork? network) => network?.Ssid == ssid;
     }
 
     public void Disconnect(string ssid) =>
         NEHotspotConfigurationManager.SharedManager.RemoveConfiguration(ssid);
 
-    public async ValueTask<IReadOnlyList<string>> GetConfiguredSsidsAsync() =>
-        await NEHotspotConfigurationManager.SharedManager.GetConfiguredSsidsAsync().ConfigureAwait(true) ?? [];
+    public async ValueTask<IReadOnlyList<string>> GetConfiguredSsidsAsync()
+    {
+        return Normalize(await NEHotspotConfigurationManager.SharedManager.GetConfiguredSsidsAsync().ConfigureAwait(true));
+
+        static string[] Normalize(string[]? values) => values ?? [];
+    }
 
     private partial void Start()
     {
@@ -143,18 +149,20 @@ public sealed partial class WiFiManager
             return;
         }
 
-        NEHotspotNetwork.FetchCurrent(network =>
+        NEHotspotNetwork.FetchCurrent(x => OnFetched(current, x));
+    }
+
+    private void OnFetched(int current, NEHotspotNetwork? network)
+    {
+        var ssid = network?.Ssid ?? string.Empty;
+        var bssid = network?.Bssid ?? string.Empty;
+        var strength = network?.SignalStrength ?? 0;
+        DispatchQueue.MainQueue.DispatchAsync(() =>
         {
-            var ssid = network?.Ssid ?? string.Empty;
-            var bssid = network?.Bssid ?? string.Empty;
-            var strength = network?.SignalStrength ?? 0;
-            DispatchQueue.MainQueue.DispatchAsync(() =>
+            if ((current == revision) && (currentPath is not null))
             {
-                if ((current == revision) && (currentPath is not null))
-                {
-                    UpdateIfChanged(Compose(currentPath, ssid, bssid, strength));
-                }
-            });
+                UpdateIfChanged(Compose(currentPath, ssid, bssid, strength));
+            }
         });
     }
 

@@ -133,13 +133,7 @@ public sealed partial class ScreenImplementation
 #pragma warning disable CA1822
     public partial void SetScreenBrightness(float brightness)
     {
-        var screen = GetScreen();
-        if (screen is null)
-        {
-            return;
-        }
-
-        screen.Brightness = brightness;
+        GetScreen()?.Brightness = brightness;
     }
 #pragma warning restore CA1822
 #pragma warning restore CA1024

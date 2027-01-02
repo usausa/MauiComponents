@@ -22,6 +22,12 @@
                     Text="Select" />
             <Button Command="{Binding InputCommand}"
                     Text="Input" />
+            <Button Command="{Binding SelectDateCommand}"
+                    IsVisible="{OnPlatform Default=False, iOS=True}"
+                    Text="SelectDate" />
+            <Button Command="{Binding SelectTimeCommand}"
+                    IsVisible="{OnPlatform Default=False, iOS=True}"
+                    Text="SelectTime" />
             <Button Command="{Binding IndicatorCommand}"
                     Text="Indicator" />
             <Button Command="{Binding LockCommand}"
@@ -32,6 +38,9 @@
                     Text="Progress" />
             <Button Command="{Binding SnackbarCommand}"
                     Text="Snackbar" />
+            <Button Command="{Binding SnackbarActionCommand}"
+                    IsVisible="{OnPlatform Default=False, iOS=True}"
+                    Text="Snackbar (Action)" />
             <Button Command="{Binding ToastCommand}"
                     Text="Toast" />
 

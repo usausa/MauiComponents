@@ -75,6 +75,14 @@ public interface IDialog
     void Snackbar(string message, int duration = 1000, Color? color = null, Color? textColor = null);
 
     ValueTask ToastAsync(string text, bool longDuration = false, double textSize = 14);
+
+#if IOS
+    ValueTask<DateOnly?> SelectDateAsync(DateOnly? defaultValue = null, DateOnly? minimum = null, DateOnly? maximum = null, string? message = null, string? title = null, string ok = "OK", string cancel = "Cancel", CancellationToken token = default);
+
+    ValueTask<TimeOnly?> SelectTimeAsync(TimeOnly? defaultValue = null, string? message = null, string? title = null, string ok = "OK", string cancel = "Cancel", CancellationToken token = default);
+
+    ValueTask<bool> SnackbarAsync(string message, string action, int duration = 3000, Color? color = null, Color? textColor = null, CancellationToken token = default);
+#endif
 }
 
 public static class DialogExtensions

@@ -16,6 +16,15 @@ public sealed class DialogMenuPageViewModel : ExtendViewModelBase
     public ICommand Confirm3Command { get; }
     public ICommand SelectCommand { get; }
     public ICommand InputCommand { get; }
+#if IOS
+    public ICommand SelectDateCommand { get; }
+    public ICommand SelectTimeCommand { get; }
+    public ICommand SnackbarActionCommand { get; }
+#else
+    public ICommand? SelectDateCommand => null;
+    public ICommand? SelectTimeCommand => null;
+    public ICommand? SnackbarActionCommand => null;
+#endif
     public ICommand IndicatorCommand { get; }
     public ICommand LockCommand { get; }
     public ICommand LoadingCommand { get; }
@@ -51,6 +60,23 @@ public sealed class DialogMenuPageViewModel : ExtendViewModelBase
                 await dialog.InformationAsync($"Result={result.Text}");
             }
         });
+#if IOS
+        SelectDateCommand = MakeAsyncCommand(async () =>
+        {
+            var result = await dialog.SelectDateAsync(title: "Date");
+            await dialog.InformationAsync($"Result={result}");
+        });
+        SelectTimeCommand = MakeAsyncCommand(async () =>
+        {
+            var result = await dialog.SelectTimeAsync(title: "Time");
+            await dialog.InformationAsync($"Result={result}");
+        });
+        SnackbarActionCommand = MakeAsyncCommand(async () =>
+        {
+            var result = await dialog.SnackbarAsync("Item deleted", "Undo");
+            await dialog.InformationAsync($"Result={result}");
+        });
+#endif
         IndicatorCommand = MakeAsyncCommand(async () =>
         {
             using var loading = dialog.Indicator();

@@ -50,17 +50,17 @@
                    Text="{Binding Status}" />
 
             <Label Style="{StaticResource OptionLabel}"
-                   Text="{Binding Connection.Ssid, StringFormat='Ssid {0}'}" />
+                   Text="{Binding Connection.Ssid, FallbackValue='Ssid', StringFormat='Ssid {0}'}" />
             <Label Style="{StaticResource OptionLabel}"
-                   Text="{Binding Connection.Bssid, StringFormat='Bssid {0}'}" />
+                   Text="{Binding Connection.Bssid, FallbackValue='Bssid', StringFormat='Bssid {0}'}" />
             <Label Style="{StaticResource OptionLabel}"
-                   Text="{Binding Connection.SignalLevel, StringFormat='SignalLevel {0}'}" />
+                   Text="{Binding Connection.SignalLevel, FallbackValue='SignalLevel', StringFormat='SignalLevel {0}'}" />
             <Label Style="{StaticResource OptionLabel}"
-                   Text="{Binding Connection.IpAddress, StringFormat='IpAddress {0}'}" />
+                   Text="{Binding Connection.IpAddress, FallbackValue='IpAddress', StringFormat='IpAddress {0}'}" />
             <Label Style="{StaticResource OptionLabel}"
-                   Text="{Binding Connection.Gateway, StringFormat='Gateway {0}'}" />
+                   Text="{Binding Connection.Gateway, FallbackValue='Gateway', StringFormat='Gateway {0}'}" />
             <Label Style="{StaticResource OptionLabel}"
-                   Text="{Binding Connection.Dns, StringFormat='Dns {0}'}" />
+                   Text="{Binding Connection.Dns, FallbackValue='Dns', StringFormat='Dns {0}'}" />
 
         </VerticalStackLayout>
 

@@ -5,6 +5,4 @@ namespace MauiComponentsExample;
 using Foundation;
 
 [Register("SceneDelegate")]
-public sealed class SceneDelegate : MauiUISceneDelegate
-{
-}
+public sealed class SceneDelegate : MauiUISceneDelegate;

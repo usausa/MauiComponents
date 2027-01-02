@@ -8,6 +8,8 @@ using CoreFoundation;
 
 using CoreGraphics;
 
+using Foundation;
+
 using Microsoft.Maui.Platform;
 
 using UIKit;
@@ -160,7 +162,9 @@ public sealed partial class DialogImplementation
 
         return await PresentAsync(alert, tcs, token).ConfigureAwait(true);
 
-        bool IsComposing(UITextField field) => (param.PromptType == PromptType.Default) && (field.MarkedTextRange is not null);
+        bool IsComposing(UITextField field) => (param.PromptType == PromptType.Default) && HasRange(field.MarkedTextRange);
+
+        static bool HasRange(UITextRange? range) => range is not null;
     }
 
     public partial IDisposable Indicator()
@@ -171,8 +175,86 @@ public sealed partial class DialogImplementation
         return overlay;
     }
 
+    public async ValueTask<DateOnly?> SelectDateAsync(DateOnly? defaultValue = null, DateOnly? minimum = null, DateOnly? maximum = null, string? message = null, string? title = null, string ok = "OK", string cancel = "Cancel", CancellationToken token = default)
+    {
+        var date = (defaultValue ?? DateOnly.FromDateTime(DateTime.Today)).ToDateTime(TimeOnly.MinValue);
+        var result = await SelectDateTimeAsync(UIDatePickerMode.Date, date, minimum?.ToDateTime(TimeOnly.MinValue), maximum?.ToDateTime(TimeOnly.MinValue), message, title, ok, cancel, token).ConfigureAwait(true);
+        return result is null ? null : DateOnly.FromDateTime(result.Value);
+    }
+
+    public async ValueTask<TimeOnly?> SelectTimeAsync(TimeOnly? defaultValue = null, string? message = null, string? title = null, string ok = "OK", string cancel = "Cancel", CancellationToken token = default)
+    {
+        var time = DateOnly.FromDateTime(DateTime.Today).ToDateTime(defaultValue ?? TimeOnly.FromDateTime(DateTime.Now));
+        var result = await SelectDateTimeAsync(UIDatePickerMode.Time, time, null, null, message, title, ok, cancel, token).ConfigureAwait(true);
+        return result is null ? null : new TimeOnly(result.Value.Hour, result.Value.Minute);
+    }
+
+    private async ValueTask<DateTime?> SelectDateTimeAsync(UIDatePickerMode mode, DateTime value, DateTime? minimum, DateTime? maximum, string? message, string? title, string ok, string cancel, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+
+        var tcs = new TaskCompletionSource<bool>();
+        var dateStyle = mode == UIDatePickerMode.Date ? NSDateFormatterStyle.Medium : NSDateFormatterStyle.None;
+        var timeStyle = mode == UIDatePickerMode.Time ? NSDateFormatterStyle.Short : NSDateFormatterStyle.None;
+        using var picker = new UIDatePicker();
+        picker.Mode = mode;
+        picker.PreferredDatePickerStyle = UIDatePickerStyle.Wheels;
+        picker.MinimumDate = minimum is null ? null : ToNsDate(minimum.Value);
+        picker.MaximumDate = maximum is null ? null : ToNsDate(maximum.Value);
+        picker.SetDate(ToNsDate(value), false);
+
+#pragma warning disable CA2000
+        var alert = UIAlertController.Create(title, message, UIAlertControllerStyle.Alert);
+#pragma warning restore CA2000
+        alert.AddTextField(static _ => { });
+        var field = alert.TextFields[0];
+        field.InputView = picker;
+        field.InputAssistantItem.LeadingBarButtonGroups = [];
+        field.InputAssistantItem.TrailingBarButtonGroups = [];
+        field.Text = Format(picker.Date);
+        field.TextAlignment = UITextAlignment.Center;
+        field.TintColor = UIColor.Clear;
+        field.ShouldChangeCharacters = static (_, _, _) => false;
+        picker.ValueChanged += (sender, _) => field.Text = Format(((UIDatePicker)sender!).Date);
+        AddAction(alert, ok, UIAlertActionStyle.Default, false, () => tcs.TrySetResult(true));
+        AddAction(alert, cancel, UIAlertActionStyle.Cancel, false, () => tcs.TrySetResult(false));
+
+        var accepted = await PresentAsync(alert, tcs, token).ConfigureAwait(true);
+        return accepted ? ((DateTime)picker.Date).ToLocalTime() : null;
+
+        string Format(NSDate date) => NSDateFormatter.ToLocalizedString(date, dateStyle, timeStyle);
+
+        static NSDate ToNsDate(DateTime date) => (NSDate)DateTime.SpecifyKind(date, DateTimeKind.Local);
+    }
+
 #pragma warning disable CA1822
-    public partial void Snackbar(string message, int duration, Microsoft.Maui.Graphics.Color? color, Microsoft.Maui.Graphics.Color? textColor)
+    public partial void Snackbar(string message, int duration, Microsoft.Maui.Graphics.Color? color, Microsoft.Maui.Graphics.Color? textColor) =>
+        _ = CommunityToolkit.Maui.Alerts.Snackbar.Make(message, actionButtonText: string.Empty, duration: TimeSpan.FromMilliseconds(duration), visualOptions: CreateSnackbarOptions(color, textColor)).Show();
+
+    public async ValueTask<bool> SnackbarAsync(string message, string action, int duration = 3000, Microsoft.Maui.Graphics.Color? color = null, Microsoft.Maui.Graphics.Color? textColor = null, CancellationToken token = default)
+    {
+        token.ThrowIfCancellationRequested();
+
+        var tcs = new TaskCompletionSource<bool>();
+        var snackbar = CommunityToolkit.Maui.Alerts.Snackbar.Make(message, () => tcs.TrySetResult(true), action, TimeSpan.FromMilliseconds(duration), CreateSnackbarOptions(color, textColor));
+        await snackbar.Show(token).ConfigureAwait(true);
+        try
+        {
+            return await tcs.Task.WaitAsync(TimeSpan.FromMilliseconds(duration), token).ConfigureAwait(true);
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+        catch (OperationCanceledException)
+        {
+            await snackbar.Dismiss(CancellationToken.None).ConfigureAwait(true);
+            throw;
+        }
+    }
+#pragma warning restore CA1822
+
+    private static SnackbarOptions CreateSnackbarOptions(Microsoft.Maui.Graphics.Color? color, Microsoft.Maui.Graphics.Color? textColor)
     {
         var options = new SnackbarOptions();
         if (color is not null)
@@ -183,11 +265,11 @@ public sealed partial class DialogImplementation
         if (textColor is not null)
         {
             options.TextColor = textColor;
+            options.ActionButtonTextColor = textColor;
         }
 
-        _ = CommunityToolkit.Maui.Alerts.Snackbar.Make(message, actionButtonText: string.Empty, duration: TimeSpan.FromMilliseconds(duration), visualOptions: options).Show();
+        return options;
     }
-#pragma warning restore CA1822
 
     private async Task<T> PresentAsync<T>(UIAlertController alert, TaskCompletionSource<T> tcs, CancellationToken token)
     {
