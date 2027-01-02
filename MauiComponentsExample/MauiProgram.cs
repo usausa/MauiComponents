@@ -28,6 +28,8 @@ public static partial class MauiProgram
 
     private const string NetworksNamespace = "MauiComponentsExample.Networks";
 
+    private const string DevicesNamespace = "MauiComponentsExample.Devices";
+
     public static MauiApp CreateMauiApp()
     {
         var builder = MauiApp.CreateBuilder();
@@ -61,6 +63,8 @@ public static partial class MauiProgram
                 });
                 services.AddComponentsScreen();
                 services.AddComponentsWiFi();
+                services.AddComponentsLocation();
+                services.AddComponentsSpeech();
                 services.AddComponentsPopup(c =>
                 {
                     c.AutoRegister(ViewRegistry.DialogSource());
@@ -88,6 +92,7 @@ public static partial class MauiProgram
         services.AddControls();
         services.AddScreens();
         services.AddNetworks();
+        services.AddDevices();
     }
 
     // ReSharper disable UnusedMethodReturnValue.Local
@@ -102,5 +107,8 @@ public static partial class MauiProgram
 
     [ComponentRegistration(Lifetime.Transient, "Page$|ViewModel$", Namespace = NetworksNamespace)]
     private static partial IServiceCollection AddNetworks(this IServiceCollection services);
+
+    [ComponentRegistration(Lifetime.Transient, "Page$|ViewModel$", Namespace = DevicesNamespace)]
+    private static partial IServiceCollection AddDevices(this IServiceCollection services);
     // ReSharper restore UnusedMethodReturnValue.Local
 }

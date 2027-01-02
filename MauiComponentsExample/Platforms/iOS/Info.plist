@@ -14,7 +14,11 @@
         <string>arm64</string>
     </array>
     <key>NSLocationWhenInUseUsageDescription</key>
-    <string>Used to display the connected Wi-Fi network.</string>
+    <string>Used to display the current location and the connected Wi-Fi network.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Used for speech recognition.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>Used for speech recognition.</string>
     <key>UIRequiresFullScreen</key>
     <true/>
     <key>UISupportedInterfaceOrientations</key>

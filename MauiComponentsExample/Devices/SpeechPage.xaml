@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:s="http://smart/maui"
+             xmlns:local="clr-namespace:MauiComponentsExample.Devices"
+             x:Class="MauiComponentsExample.Devices.SpeechPage"
+             x:DataType="{x:Type local:SpeechPageViewModel}"
+             s:BindingContextResolver.Type="{x:Type local:SpeechPageViewModel}"
+             Title="Speech">
+
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource SampleStack}">
+
+            <Entry Text="{Binding Text}" />
+
+            <Grid Style="{StaticResource ButtonGrid}"
+                  ColumnDefinitions="*,*">
+                <Button Grid.Column="0"
+                        Command="{Binding SpeakCommand}"
+                        Text="Speak" />
+                <Button Grid.Column="1"
+                        Command="{Binding SpeakCancelCommand}"
+                        Text="Cancel" />
+            </Grid>
+
+            <Grid Style="{StaticResource ButtonGrid}"
+                  ColumnDefinitions="*,*,*">
+                <Button Grid.Column="0"
+                        Command="{Binding RecognizeCommand}"
+                        Text="Recognize" />
+                <Button Grid.Column="1"
+                        Command="{Binding RecognizeStopCommand}"
+                        Text="Stop" />
+                <Button Grid.Column="2"
+                        Command="{Binding RecognizeCancelCommand}"
+                        Text="Cancel" />
+            </Grid>
+
+            <Label Style="{StaticResource SectionLabel}"
+                   Text="{Binding Status}" />
+
+            <Label Style="{StaticResource OptionLabel}"
+                   Text="{Binding RecognizedText}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

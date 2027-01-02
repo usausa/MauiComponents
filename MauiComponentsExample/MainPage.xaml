@@ -4,6 +4,7 @@
              xmlns:s="http://smart/maui"
              xmlns:local="clr-namespace:MauiComponentsExample"
              xmlns:controls="clr-namespace:MauiComponentsExample.Controls"
+             xmlns:devices="clr-namespace:MauiComponentsExample.Devices"
              xmlns:dialogs="clr-namespace:MauiComponentsExample.Dialogs"
              xmlns:networks="clr-namespace:MauiComponentsExample.Networks"
              xmlns:screens="clr-namespace:MauiComponentsExample.Screens"
@@ -32,6 +33,13 @@
             <Button Command="{Binding NavigateCommand}"
                     CommandParameter="{x:Type networks:WiFiPage}"
                     Text="WiFi" />
+            <Button Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Type devices:LocationPage}"
+                    Text="Location" />
+            <Button Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Type devices:SpeechPage}"
+                    IsVisible="{OnPlatform Default=False, iOS=True}"
+                    Text="Speech" />
 
         </VerticalStackLayout>
     </ScrollView>

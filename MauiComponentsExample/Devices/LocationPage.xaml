@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:s="http://smart/maui"
+             xmlns:local="clr-namespace:MauiComponentsExample.Devices"
+             x:Class="MauiComponentsExample.Devices.LocationPage"
+             x:DataType="{x:Type local:LocationPageViewModel}"
+             s:BindingContextResolver.Type="{x:Type local:LocationPageViewModel}"
+             Title="Location">
+
+    <ScrollView>
+        <VerticalStackLayout Style="{StaticResource SampleStack}">
+
+            <Grid Style="{StaticResource ButtonGrid}"
+                  ColumnDefinitions="*,*,*">
+                <Button Grid.Column="0"
+                        Command="{Binding PermissionCommand}"
+                        Text="Permission" />
+                <Button Grid.Column="1"
+                        Command="{Binding LastCommand}"
+                        Text="Last" />
+                <Button Grid.Column="2"
+                        Command="{Binding CurrentCommand}"
+                        Text="Current" />
+            </Grid>
+
+            <Grid Style="{StaticResource ButtonGrid}"
+                  ColumnDefinitions="*,*">
+                <Button Grid.Column="0"
+                        Command="{Binding StartCommand}"
+                        Text="Start" />
+                <Button Grid.Column="1"
+                        Command="{Binding StopCommand}"
+                        Text="Stop" />
+            </Grid>
+
+            <Label Style="{StaticResource SectionLabel}"
+                   Text="{Binding Status}" />
+
+            <Label Style="{StaticResource OptionLabel}"
+                   Text="{Binding Position}" />
+
+            <Label Style="{StaticResource OptionLabel}"
+                   Text="{Binding UpdateCount, StringFormat='Update {0}'}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

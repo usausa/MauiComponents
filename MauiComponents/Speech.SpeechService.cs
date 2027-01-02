@@ -99,6 +99,13 @@ public sealed class SpeechService : ISpeechService
             return false;
         }
 
+#if IOS
+        if (await Permissions.RequestAsync<Permissions.Microphone>().ConfigureAwait(true) != PermissionStatus.Granted)
+        {
+            return false;
+        }
+#endif
+
         var source = new CancellationTokenSource();
         CancellationTokenSource? previous;
         lock (sync)
@@ -113,10 +120,14 @@ public sealed class SpeechService : ISpeechService
             previous.Dispose();
         }
 
+#if IOS
+        await speechToText.StopListenAsync(CancellationToken.None).ConfigureAwait(true);
+#else
         if (speechToText.CurrentState != SpeechToTextState.Stopped)
         {
             await speechToText.StopListenAsync(CancellationToken.None).ConfigureAwait(true);
         }
+#endif
 
         var option = new SpeechToTextOptions
         {
