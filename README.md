@@ -129,7 +129,15 @@ await popupNavigator.CloseAsync();
 
 ### Logger
 
-File logger and Android logger provider integrations for `Microsoft.Extensions.Logging`.
+File logger, Android logger and Apple unified logging (iOS) provider integrations for `Microsoft.Extensions.Logging`.
+
+```csharp
+#if ANDROID
+builder.Logging.AddAndroidLogger();
+#elif IOS
+builder.Logging.AddAppleLogger();
+#endif
+```
 
 ## Smart.Resolver Integration
 

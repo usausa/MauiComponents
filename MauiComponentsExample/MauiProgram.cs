@@ -70,6 +70,9 @@ public static partial class MauiProgram
 
 #if DEBUG
         builder.Logging.AddDebug();
+#if IOS
+        builder.Logging.AddAppleLogger();
+#endif
 #endif
 
         return builder.Build();
