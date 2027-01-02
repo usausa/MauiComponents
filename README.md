@@ -64,7 +64,7 @@ On iOS, `ScreenStateChanged` is raised when the app becomes active or enters the
 
 ### WiFi
 
-`IWiFiManager` monitors the Wi-Fi connection and scan results (Android only. On iOS `IsSupported` is `false`).
+`IWiFiManager` monitors the Wi-Fi connection and scan results.
 
 ```csharp
 wifiManager.StateChanged += (_, _) => Console.WriteLine(wifiManager.Connection?.Ssid);
@@ -74,7 +74,17 @@ wifiManager.StartScan();
 wifiManager.OpenSettings();
 ```
 
-Requires `ACCESS_FINE_LOCATION` (SSID / BSSID and scan results) and `NEARBY_WIFI_DEVICES` (Android 13+) permissions.
+On Android, requires `ACCESS_FINE_LOCATION` (SSID / BSSID and scan results) and `NEARBY_WIFI_DEVICES` (Android 13+) permissions.
+
+On iOS, scan results are not available, and `IsRadioOn` is `true` only while Wi-Fi is connected. `Ssid` and `Bssid` require the `com.apple.developer.networking.wifi-info` entitlement and location permission, and are empty otherwise. `Rssi`, link speeds, `Frequency`, `Standard` and `Dns` are not available.
+
+```csharp
+// iOS only
+var result = await wifiManager.ConnectAsync("SSID", "password");
+wifiManager.Disconnect("SSID");
+```
+
+`ConnectAsync` also requires the `com.apple.developer.networking.HotspotConfiguration` entitlement. `Disconnect` removes a network added by the app.
 
 ### Popup Navigation
 

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:s="http://smart/maui"
+             xmlns:components="clr-namespace:MauiComponents;assembly=MauiComponents"
+             xmlns:local="clr-namespace:MauiComponentsExample.Networks"
+             x:Class="MauiComponentsExample.Networks.WiFiPage"
+             x:DataType="{x:Type local:WiFiPageViewModel}"
+             s:BindingContextResolver.Type="{x:Type local:WiFiPageViewModel}"
+             Title="WiFi">
+
+    <Grid RowDefinitions="Auto,*">
+        <VerticalStackLayout Grid.Row="0"
+                             Style="{StaticResource SampleStack}">
+
+            <Grid Style="{StaticResource ButtonGrid}"
+                  ColumnDefinitions="*,*,*">
+                <Button Grid.Column="0"
+                        Command="{Binding PermissionCommand}"
+                        Text="Permission" />
+                <Button Grid.Column="1"
+                        Command="{Binding ScanCommand}"
+                        Text="Scan" />
+                <Button Grid.Column="2"
+                        Command="{Binding SettingsCommand}"
+                        Text="Settings" />
+            </Grid>
+
+            <VerticalStackLayout IsVisible="{OnPlatform Default=False, iOS=True}"
+                                 Spacing="8">
+                <Entry Placeholder="SSID"
+                       Text="{Binding ConnectSsid}" />
+                <Entry IsPassword="True"
+                       Placeholder="Password"
+                       Text="{Binding ConnectPassword}" />
+                <Grid Style="{StaticResource ButtonGrid}"
+                      ColumnDefinitions="*,*">
+                    <Button Grid.Column="0"
+                            Command="{Binding ConnectCommand}"
+                            Text="Connect" />
+                    <Button Grid.Column="1"
+                            Command="{Binding DisconnectCommand}"
+                            Text="Disconnect" />
+                </Grid>
+                <Label Style="{StaticResource OptionLabel}"
+                       Text="{Binding ConnectResult}" />
+            </VerticalStackLayout>
+
+            <Label Style="{StaticResource SectionLabel}"
+                   Text="{Binding Status}" />
+
+            <Label Style="{StaticResource OptionLabel}"
+                   Text="{Binding Connection.Ssid, StringFormat='Ssid {0}'}" />
+            <Label Style="{StaticResource OptionLabel}"
+                   Text="{Binding Connection.Bssid, StringFormat='Bssid {0}'}" />
+            <Label Style="{StaticResource OptionLabel}"
+                   Text="{Binding Connection.SignalLevel, StringFormat='SignalLevel {0}'}" />
+            <Label Style="{StaticResource OptionLabel}"
+                   Text="{Binding Connection.IpAddress, StringFormat='IpAddress {0}'}" />
+            <Label Style="{StaticResource OptionLabel}"
+                   Text="{Binding Connection.Gateway, StringFormat='Gateway {0}'}" />
+            <Label Style="{StaticResource OptionLabel}"
+                   Text="{Binding Connection.Dns, StringFormat='Dns {0}'}" />
+
+        </VerticalStackLayout>
+
+        <CollectionView Grid.Row="1"
+                        ItemsSource="{Binding AccessPoints}">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="{x:Type components:WiFiAccessPoint}">
+                    <Label Padding="24,12"
+                           Text="{Binding Ssid}" />
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+
+</ContentPage>

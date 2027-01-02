@@ -10,6 +10,15 @@ public enum WiFiSecurity
     Enterprise
 }
 
+#if IOS
+public enum WiFiConnectResult
+{
+    Connected,
+    Canceled,
+    Failed
+}
+#endif
+
 // Connection information
 public sealed record WiFiConnection(
     string Ssid,
@@ -56,4 +65,12 @@ public interface IWiFiManager : IDisposable
     bool StartScan();
 
     void OpenSettings();
+
+#if IOS
+    ValueTask<WiFiConnectResult> ConnectAsync(string ssid, string? password = null, bool wep = false, bool hidden = false, CancellationToken token = default);
+
+    void Disconnect(string ssid);
+
+    ValueTask<IReadOnlyList<string>> GetConfiguredSsidsAsync();
+#endif
 }

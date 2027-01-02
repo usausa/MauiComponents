@@ -5,6 +5,7 @@
              xmlns:local="clr-namespace:MauiComponentsExample"
              xmlns:controls="clr-namespace:MauiComponentsExample.Controls"
              xmlns:dialogs="clr-namespace:MauiComponentsExample.Dialogs"
+             xmlns:networks="clr-namespace:MauiComponentsExample.Networks"
              xmlns:screens="clr-namespace:MauiComponentsExample.Screens"
              x:Class="MauiComponentsExample.MainPage"
              x:DataType="{x:Type local:MainPageViewModel}"
@@ -28,6 +29,9 @@
             <Button Command="{Binding NavigateCommand}"
                     CommandParameter="{x:Type screens:DisplayPage}"
                     Text="Display" />
+            <Button Command="{Binding NavigateCommand}"
+                    CommandParameter="{x:Type networks:WiFiPage}"
+                    Text="WiFi" />
 
         </VerticalStackLayout>
     </ScrollView>
