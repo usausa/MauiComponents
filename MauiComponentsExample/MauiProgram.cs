@@ -37,7 +37,6 @@ public static partial class MauiProgram
             })
             .ConfigureService(services =>
             {
-#if ANDROID
                 services.AddComponentsDialog(c =>
                 {
                     c.IndicatorColor = new Color(27, 110, 194);
@@ -47,14 +46,15 @@ public static partial class MauiProgram
                     c.ProgressAreaBackgroundColor = Colors.White;
                     c.ProgressCircleColor1 = new Color(27, 110, 194);
                     c.ProgressCircleColor2 = new Color(224, 224, 224);
+#if ANDROID
 
                     c.DismissKeys = [Keycode.Escape, Keycode.Del];
                     c.IgnorePromptDismissKeys = [Keycode.Del];
                     c.EnableDialogButtonFocus = true;
                     c.EnablePromptEnterAction = true;
                     c.EnablePromptSelectAll = true;
-                });
 #endif
+                });
                 services.AddComponentsPopup(c =>
                 {
                     c.AutoRegister(ViewRegistry.DialogSource());

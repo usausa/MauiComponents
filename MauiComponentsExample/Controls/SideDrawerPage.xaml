@@ -22,7 +22,7 @@
         </ResourceDictionary>
     </ContentPage.Resources>
 
-    <Grid>
+    <Grid SafeAreaEdges="{OnPlatform iOS=None}">
         <ScrollView>
             <VerticalStackLayout Style="{StaticResource SampleStack}">
 

@@ -2,6 +2,10 @@ namespace MauiComponents;
 
 using CommunityToolkit.Maui.Core;
 
+using CoreAnimation;
+
+using CoreFoundation;
+
 using CoreGraphics;
 
 using Microsoft.Maui.Platform;
@@ -10,7 +14,10 @@ using UIKit;
 
 public sealed partial class DialogImplementation
 {
-#pragma warning disable CA1822
+    private const float GlassCornerRadius = 34;
+
+    private const float CornerRadius = 14;
+
     public async partial ValueTask InformationAsync(string message, string? title, string ok, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -24,9 +31,7 @@ public sealed partial class DialogImplementation
 #pragma warning restore CA2000
         await PresentAsync(alert, tcs, token).ConfigureAwait(true);
     }
-#pragma warning restore CA1822
 
-#pragma warning disable CA1822
     public async partial ValueTask<bool> ConfirmAsync(string message, string? title, string ok, string cancel, bool defaultPositive, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -40,9 +45,7 @@ public sealed partial class DialogImplementation
 
         return await PresentAsync(alert, tcs, token).ConfigureAwait(true);
     }
-#pragma warning restore CA1822
 
-#pragma warning disable CA1822
     public async partial ValueTask<Confirm3Result> Confirm3Async(string message, string? title, string ok, string cancel, string neutral, bool defaultPositive, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -57,7 +60,6 @@ public sealed partial class DialogImplementation
 
         return await PresentAsync(alert, tcs, token).ConfigureAwait(true);
     }
-#pragma warning restore CA1822
 
     private static void AddAction(UIAlertController alert, string title, UIAlertActionStyle style, bool preferred, Action handler)
     {
@@ -69,21 +71,19 @@ public sealed partial class DialogImplementation
         }
     }
 
-#pragma warning disable CA1822
     public async partial ValueTask<int> SelectAsync(string[] items, int selected, string? title, string? cancel, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
 
         var tcs = new TaskCompletionSource<int>();
+        var style = cancel is not null ? UIAlertControllerStyle.Alert : UIAlertControllerStyle.ActionSheet;
 #pragma warning disable CA2000
-        var alert = UIAlertController.Create(title, null, UIAlertControllerStyle.ActionSheet);
+        var alert = UIAlertController.Create(title, null, style);
 #pragma warning restore CA2000
         for (var i = 0; i < items.Length; i++)
         {
             var index = i;
-#pragma warning disable CA2000
-            alert.AddAction(UIAlertAction.Create(items[i], UIAlertActionStyle.Default, _ => tcs.TrySetResult(index)));
-#pragma warning restore CA2000
+            AddAction(alert, items[i], UIAlertActionStyle.Default, (index == selected) && (style == UIAlertControllerStyle.Alert), () => tcs.TrySetResult(index));
         }
 
         if ((cancel is not null) || (alert.PopoverPresentationController is not null))
@@ -95,9 +95,7 @@ public sealed partial class DialogImplementation
 
         return await PresentAsync(alert, tcs, token).ConfigureAwait(true);
     }
-#pragma warning restore CA1822
 
-#pragma warning disable CA1822
     public async partial ValueTask<PromptResult> PromptAsync(string? defaultValue, string? message, string? title, string ok, string cancel, string? placeHolder, PromptParameter? parameter, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -105,6 +103,7 @@ public sealed partial class DialogImplementation
         var param = parameter ?? PromptParameter.Default;
         var tcs = new TaskCompletionSource<PromptResult>();
         UITextField? textField = null;
+        var text = defaultValue ?? string.Empty;
 
 #pragma warning disable CA2000
         var alert = UIAlertController.Create(title, message, UIAlertControllerStyle.Alert);
@@ -122,10 +121,27 @@ public sealed partial class DialogImplementation
             };
             field.ShouldChangeCharacters = (f, range, replacement) =>
                 PromptFilter.CanReplace(f.Text ?? string.Empty, (int)range.Location, (int)range.Length, replacement, param);
+            field.EditingChanged += (_, _) =>
+            {
+                if (IsComposing(field))
+                {
+                    return;
+                }
+
+                text = PromptFilter.Correct(text, field.Text ?? string.Empty, param);
+                DispatchQueue.MainQueue.DispatchAsync(() =>
+                {
+                    if (!IsComposing(field) && (field.Text != text))
+                    {
+                        field.Text = text;
+                    }
+                });
+            };
 
             if (!String.IsNullOrEmpty(defaultValue))
             {
-                field.SelectAll(field);
+                field.EditingDidBegin += (_, _) => DispatchQueue.MainQueue.DispatchAsync(() =>
+                    field.SelectedTextRange = field.GetTextRange(field.BeginningOfDocument, field.EndOfDocument));
             }
         });
 
@@ -133,7 +149,7 @@ public sealed partial class DialogImplementation
         alert.AddAction(UIAlertAction.Create(
             ok,
             UIAlertActionStyle.Default,
-            _ => tcs.TrySetResult(new PromptResult(true, textField?.Text ?? string.Empty))));
+            _ => tcs.TrySetResult(new PromptResult(true, PromptFilter.Correct(text, textField?.Text ?? string.Empty, param)))));
 #pragma warning restore CA2000
 #pragma warning disable CA2000
         alert.AddAction(UIAlertAction.Create(
@@ -143,8 +159,9 @@ public sealed partial class DialogImplementation
 #pragma warning restore CA2000
 
         return await PresentAsync(alert, tcs, token).ConfigureAwait(true);
+
+        bool IsComposing(UITextField field) => (param.PromptType == PromptType.Default) && (field.MarkedTextRange is not null);
     }
-#pragma warning restore CA1822
 
     public partial IDisposable Indicator()
     {
@@ -172,7 +189,7 @@ public sealed partial class DialogImplementation
     }
 #pragma warning restore CA1822
 
-    private static async Task<T> PresentAsync<T>(UIAlertController alert, TaskCompletionSource<T> tcs, CancellationToken token)
+    private async Task<T> PresentAsync<T>(UIAlertController alert, TaskCompletionSource<T> tcs, CancellationToken token)
     {
         var vc = Platform.GetCurrentUIViewController()!;
         if (alert.PopoverPresentationController is { } popover)
@@ -180,7 +197,14 @@ public sealed partial class DialogImplementation
             popover.SourceView = vc.View!;
             popover.SourceRect = new CGRect(
                 vc.View!.Bounds.GetMidX(), vc.View.Bounds.GetMidY(), 0, 0);
-            popover.PermittedArrowDirections = UIPopoverArrowDirection.Any;
+            popover.PermittedArrowDirections = 0;
+        }
+
+        if (!Config.EnableDialogTranslucent)
+        {
+            alert.View!.BackgroundColor = UIColor.SystemBackground;
+            alert.View.Layer.CornerRadius = OperatingSystem.IsIOSVersionAtLeast(26) ? GlassCornerRadius : CornerRadius;
+            alert.View.Layer.CornerCurve = CACornerCurve.Continuous;
         }
 
         await vc.PresentViewControllerAsync(alert, true).ConfigureAwait(true);
@@ -188,8 +212,22 @@ public sealed partial class DialogImplementation
         var registration = token.Register(() => Dismiss(alert, () => tcs.TrySetCanceled(token)));
         await using (registration.ConfigureAwait(true))
         {
-            return await tcs.Task.ConfigureAwait(true);
+            var result = await tcs.Task.ConfigureAwait(true);
+            await WaitDismissAsync(alert).ConfigureAwait(true);
+            return result;
         }
+    }
+
+    private static Task WaitDismissAsync(UIAlertController alert)
+    {
+        if (!alert.IsBeingDismissed || (alert.GetTransitionCoordinator() is not { } coordinator))
+        {
+            return Task.CompletedTask;
+        }
+
+        var tcs = new TaskCompletionSource();
+        coordinator.AnimateAlongsideTransition(_ => { }, _ => tcs.TrySetResult());
+        return tcs.Task;
     }
 
     private static void Dismiss(UIAlertController alert, Action completed) =>

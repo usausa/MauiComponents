@@ -126,14 +126,20 @@ public sealed partial class ScreenImplementation
 #pragma warning disable CA1822
     public partial float GetScreenBrightness()
     {
-        return (float)UIScreen.MainScreen.Brightness;
+        return (float)(GetScreen()?.Brightness ?? 0);
     }
 #pragma warning restore CA1822
 
 #pragma warning disable CA1822
     public partial void SetScreenBrightness(float brightness)
     {
-        UIScreen.MainScreen.Brightness = brightness;
+        var screen = GetScreen();
+        if (screen is null)
+        {
+            return;
+        }
+
+        screen.Brightness = brightness;
     }
 #pragma warning restore CA1822
 #pragma warning restore CA1024
@@ -141,6 +147,11 @@ public sealed partial class ScreenImplementation
     // ------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------
+
+    private static UIScreen? GetScreen() =>
+        UIApplication.SharedApplication.ConnectedScenes
+            .OfType<UIWindowScene>()
+            .FirstOrDefault()?.Screen;
 
     private static UIWindow? GetKeyWindow() =>
         UIApplication.SharedApplication.ConnectedScenes

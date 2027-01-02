@@ -164,6 +164,7 @@ public sealed partial class SideDrawer : Grid
     {
         InputTransparent = true;
         CascadeInputTransparent = false;
+        InitializeSafeArea();
 
         edge = new Grid
         {
@@ -201,6 +202,8 @@ public sealed partial class SideDrawer : Grid
     //--------------------------------------------------------------------------------
     // Platform
     //--------------------------------------------------------------------------------
+
+    partial void InitializeSafeArea();
 
     partial void UpdateGestureExclusion();
 

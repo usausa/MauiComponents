@@ -75,6 +75,36 @@ public sealed class PromptFilterTests
         Assert.False(CanReplace("en-US", "12", 1, 5, "3", new PromptParameter()));
     }
 
+    [Theory]
+    [InlineData("123", "1234", "1234")]
+    [InlineData("123", "12345a", "123")]
+    [InlineData("123", "123456", "123")]
+    [InlineData("123", "12\uFF14", "123")]
+    [InlineData("abc", "ab", "ab")]
+    [InlineData("11", "1", "1")]
+    [InlineData("123", "", "")]
+    public void InvalidNumberIsReverted(string previous, string text, string expected)
+    {
+        var parameter = new PromptParameter { PromptType = PromptType.Number, MaxLength = 5 };
+
+        Assert.Equal(expected, PromptFilter.Correct(previous, text, parameter));
+    }
+
+    [Theory]
+    [InlineData("", "\u3042\u3044\u3046\u3048", "\u3042\u3044\u3046")]
+    [InlineData("ab", "a123b", "a1b")]
+    [InlineData("abc", "abcd", "abc")]
+    [InlineData("abcde", "abcde", "abcde")]
+    [InlineData("abcde", "abcd", "abcd")]
+    [InlineData("abcde", "abcdef", "abcde")]
+    [InlineData("ab", "ab\uD83D\uDE00", "ab")]
+    public void ExceededTextIsTruncated(string previous, string text, string expected)
+    {
+        var parameter = new PromptParameter { MaxLength = 3 };
+
+        Assert.Equal(expected, PromptFilter.Correct(previous, text, parameter));
+    }
+
     private static bool CanReplace(string culture, string text, int start, int length, string replacement, PromptParameter parameter)
     {
         var current = CultureInfo.CurrentCulture;

@@ -6,6 +6,7 @@ using MauiComponents;
 
 using Smart.ComponentModel;
 using Smart.Maui.ViewModels;
+using Smart.Mvvm.ViewModels;
 
 public sealed class SampleDialogViewModel : ExtendViewModelBase, IPopupInitialize<string>
 {
@@ -16,6 +17,7 @@ public sealed class SampleDialogViewModel : ExtendViewModelBase, IPopupInitializ
 
     public SampleDialogViewModel(
         IPopupNavigator popupNavigator)
+        : base(new ExtendViewModelOptions { BusyState = new BusyState() })
     {
         ExecuteCommand = MakeAsyncCommand(async () => await popupNavigator.CloseAsync(true));
         CancelCommand = MakeAsyncCommand(async () => await popupNavigator.CloseAsync(false));

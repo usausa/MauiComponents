@@ -63,4 +63,8 @@ public sealed class DialogConfig
     public Func<bool>? SuppressPromptSoftInput { get; set; }
 #pragma warning restore CA1819
 #endif
+
+#if IOS
+    public bool EnableDialogTranslucent { get; set; }
+#endif
 }

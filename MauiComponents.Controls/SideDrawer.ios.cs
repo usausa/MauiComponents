@@ -6,6 +6,8 @@ public sealed partial class SideDrawer
     // Platform
     //--------------------------------------------------------------------------------
 
+    partial void InitializeSafeArea() => SafeAreaEdges = SafeAreaEdges.None;
+
     private partial Grid CreatePanel()
     {
         var grid = new Grid();
